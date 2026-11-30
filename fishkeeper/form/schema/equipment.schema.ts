@@ -55,6 +55,14 @@ export const equipmentSchema: yup.ObjectSchema<EquipmentFormValues> = yup.object
             'La date de dernière maintenance ne peut pas être dans le futur.',
             (value) => !value || new Date(value) <= new Date(),
         )
+        .test(
+            'not-before-purchase',
+            "La dernière maintenance ne peut pas être antérieure à la date d'achat.",
+            function (value) {
+                const { purchasedAt } = this.parent as EquipmentFormValues;
+                return !value || !purchasedAt || new Date(value) >= new Date(purchasedAt);
+            },
+        )
         .optional(),
     notes: yup.string().trim().optional(),
     imageURL: yup

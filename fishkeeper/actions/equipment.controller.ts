@@ -1,9 +1,10 @@
 'use server';
 
-import { validate } from 'class-validator';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/db';
 import { requireRole } from '@/lib/auth-guard';
+import { ActionError, runAction, type ActionResult } from '@/lib/action-result';
+import { assertValidDto, emptyToUndefined } from '@/lib/validate-dto';
 import { EERROR_MESSAGE } from '@/constants/enum/error-message.enum';
 import { IEquipmentDto } from '@/interface/dto/equipment.dto';
 import { IEquipment } from '@/interface/entity/equipment.entity';
@@ -26,11 +27,6 @@ export async function getMyEquipments(): Promise<IEquipment[]> {
     }));
 }
 
-function emptyToUndefined(value: string | undefined): string | undefined {
-    const trimmed = value?.trim();
-    return trimmed ? trimmed : undefined;
-}
-
 async function validateEquipmentDto(equipmentDto: IEquipmentDto): Promise<IEquipmentDto> {
     const dto = Object.assign(new IEquipmentDto(), equipmentDto);
     dto.name = dto.name?.trim();
@@ -41,90 +37,92 @@ async function validateEquipmentDto(equipmentDto: IEquipmentDto): Promise<IEquip
     dto.notes = emptyToUndefined(dto.notes);
     dto.imageURL = emptyToUndefined(dto.imageURL);
 
-    const errors = await validate(dto, { whitelist: true });
-    if (errors.length > 0) {
-        const messages = errors.flatMap((error) => Object.values(error.constraints ?? {}));
-        throw new Error(messages.join(' ') || EERROR_MESSAGE.EQUIPMENT_VALIDATION);
+    await assertValidDto(dto, EERROR_MESSAGE.EQUIPMENT_VALIDATION);
+
+    if (
+        dto.purchasedAt &&
+        dto.lastMaintainedAt &&
+        new Date(dto.lastMaintainedAt) < new Date(dto.purchasedAt)
+    ) {
+        throw new ActionError(EERROR_MESSAGE.EQUIPMENT_MAINTENANCE_BEFORE_PURCHASE);
     }
     return dto;
 }
 
-export async function createEquipment(equipmentDto: IEquipmentDto): Promise<void> {
-    const session = await requireRole();
-    const dto = await validateEquipmentDto(equipmentDto);
-
+async function assertOwnedAquarium(aquariumId: string, userId: string): Promise<void> {
     const aquarium = await prisma.aquarium.findFirst({
-        where: { id: dto.aquariumId, ownerId: session.user.id },
+        where: { id: aquariumId, ownerId: userId },
+        select: { id: true },
     });
     if (!aquarium) {
-        throw new Error(EERROR_MESSAGE.EQUIPMENT_AQUARIUM_INVALID);
+        throw new ActionError(EERROR_MESSAGE.EQUIPMENT_AQUARIUM_INVALID);
     }
-
-    await prisma.equipment.create({
-        data: {
-            name: dto.name,
-            type: dto.type,
-            status: dto.status,
-            brand: dto.brand ?? null,
-            model: dto.model ?? null,
-            maintenanceInterval: dto.maintenanceInterval ?? null,
-            purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : null,
-            imageURL: dto.imageURL ?? null,
-            notes: dto.notes ?? null,
-            aquariumId: aquarium.id,
-        },
-    });
-
-    revalidatePath('/materiel');
 }
 
-export async function updateEquipment(id: string, equipmentDto: IEquipmentDto): Promise<void> {
-    const session = await requireRole();
-    const dto = await validateEquipmentDto(equipmentDto);
-
-    const equipment = await prisma.equipment.findFirst({
-        where: { id, aquarium: { ownerId: session.user.id } },
-    });
-    if (!equipment) {
-        throw new Error(EERROR_MESSAGE.EQUIPMENT_NOT_FOUND);
-    }
-
-    const aquarium = await prisma.aquarium.findFirst({
-        where: { id: dto.aquariumId, ownerId: session.user.id },
-    });
-    if (!aquarium) {
-        throw new Error(EERROR_MESSAGE.EQUIPMENT_AQUARIUM_INVALID);
-    }
-
-    await prisma.equipment.update({
-        where: { id: equipment.id },
-        data: {
-            name: dto.name,
-            type: dto.type,
-            status: dto.status,
-            brand: dto.brand ?? null,
-            model: dto.model ?? null,
-            maintenanceInterval: dto.maintenanceInterval ?? null,
-            purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : null,
-            lastMaintainedAt: dto.lastMaintainedAt ? new Date(dto.lastMaintainedAt) : null,
-            imageURL: dto.imageURL ?? null,
-            notes: dto.notes ?? null,
-            aquariumId: aquarium.id,
-        },
-    });
-
-    revalidatePath('/materiel');
+function toEquipmentData(dto: IEquipmentDto) {
+    return {
+        name: dto.name,
+        type: dto.type,
+        status: dto.status,
+        brand: dto.brand ?? null,
+        model: dto.model ?? null,
+        maintenanceInterval: dto.maintenanceInterval ?? null,
+        purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : null,
+        lastMaintainedAt: dto.lastMaintainedAt ? new Date(dto.lastMaintainedAt) : null,
+        imageURL: dto.imageURL ?? null,
+        notes: dto.notes ?? null,
+        aquariumId: dto.aquariumId,
+    };
 }
 
-export async function deleteEquipment(id: string): Promise<void> {
+export async function createEquipment(equipmentDto: IEquipmentDto): Promise<ActionResult> {
     const session = await requireRole();
+    return runAction(async () => {
+        const dto = await validateEquipmentDto(equipmentDto);
+        await assertOwnedAquarium(dto.aquariumId, session.user.id);
 
-    const { count } = await prisma.equipment.deleteMany({
-        where: { id, aquarium: { ownerId: session.user.id } },
+        await prisma.equipment.create({ data: toEquipmentData(dto) });
+
+        revalidatePath('/materiel');
     });
-    if (count === 0) {
-        throw new Error(EERROR_MESSAGE.EQUIPMENT_NOT_FOUND);
-    }
+}
 
-    revalidatePath('/materiel');
+export async function updateEquipment(
+    id: string,
+    equipmentDto: IEquipmentDto,
+): Promise<ActionResult> {
+    const session = await requireRole();
+    return runAction(async () => {
+        const dto = await validateEquipmentDto(equipmentDto);
+
+        const equipment = await prisma.equipment.findFirst({
+            where: { id, aquarium: { ownerId: session.user.id } },
+            select: { id: true },
+        });
+        if (!equipment) {
+            throw new ActionError(EERROR_MESSAGE.EQUIPMENT_NOT_FOUND);
+        }
+        await assertOwnedAquarium(dto.aquariumId, session.user.id);
+
+        await prisma.equipment.update({
+            where: { id: equipment.id },
+            data: toEquipmentData(dto),
+        });
+
+        revalidatePath('/materiel');
+    });
+}
+
+export async function deleteEquipment(id: string): Promise<ActionResult> {
+    const session = await requireRole();
+    return runAction(async () => {
+        const { count } = await prisma.equipment.deleteMany({
+            where: { id, aquarium: { ownerId: session.user.id } },
+        });
+        if (count === 0) {
+            throw new ActionError(EERROR_MESSAGE.EQUIPMENT_NOT_FOUND);
+        }
+
+        revalidatePath('/materiel');
+    });
 }

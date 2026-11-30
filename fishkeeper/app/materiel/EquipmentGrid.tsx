@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Chip, Grid } from '@mui/material';
+import { Chip, Grid, Typography } from '@mui/material';
 import { useSearchParams } from 'next/navigation';
 import EquipmentCard from './EquipmentCard';
 import EquipmentFormDialog from '@/form/dialog/EquipmentFormDialog';
 import type { EquipmentFormValues } from '@/form/schema/equipment.schema';
 import { deleteEquipment, updateEquipment } from '@/actions/equipment.controller';
+import { unwrapActionResult } from '@/lib/action-result';
 import { IEquipment } from '@/interface/entity/equipment.entity';
 import { IAquarium } from '@/interface/entity/aquarium.entity';
 import {
@@ -43,16 +44,12 @@ export default function EquipmentGrid({
     aquariums,
 }: EquipmentGridProps): React.JSX.Element {
     const searchParams = useSearchParams();
-    // id → nom, pour afficher le nom de l'aquarium de chaque équipement.
     const aquariumNames = useMemo(
         () => new Map(aquariums.map((aquarium) => [aquarium.id, aquarium.name])),
         [aquariums],
     );
     const category = searchParams.get('category');
 
-    // Un seul dialog partagé par toutes les cartes. On garde l'équipement édité
-    // séparément de l'état "ouvert" pour que le titre ne bascule pas sur
-    // "Ajouter" pendant l'animation de fermeture.
     const [editingEquipment, setEditingEquipment] = useState<IEquipment | null>(null);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -69,7 +66,7 @@ export default function EquipmentGrid({
         if (!equipment) return;
         setIsSaving(true);
         try {
-            await updateEquipment(equipment.id, values);
+            unwrapActionResult(await updateEquipment(equipment.id, values));
         } finally {
             setIsSaving(false);
         }
@@ -84,6 +81,19 @@ export default function EquipmentGrid({
 
     return (
         <>
+        {filteredEquipments.length === 0 && (
+            <Typography
+                variant="h5"
+                sx={{
+                    textAlign: 'center',
+                    color: 'card.colorTitle',
+                    fontWeight: 700,
+                    mt: 8,
+                }}
+            >
+                {`Aucun équipement dans la catégorie « ${category} »`}
+            </Typography>
+        )}
         <Grid container spacing={6} sx={{ mt: 6 }}>
             {filteredEquipments.map((equipment) => (
                 <Grid key={equipment.id} size={{ xs: 12, md: 6, lg: 4 }}>
@@ -144,7 +154,7 @@ export default function EquipmentGrid({
                         }
                         notes={equipment.notes}
                         onEdit={() => handleOpenEdit(equipment)}
-                        onDelete={() => deleteEquipment(equipment.id)}
+                        onDelete={async () => unwrapActionResult(await deleteEquipment(equipment.id))}
                     />
                 </Grid>
             ))}
