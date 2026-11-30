@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 
 import type { ISpeciesCategoryDetails } from '@/interface/entity/species-category.entity';
 
@@ -33,11 +33,9 @@ export default function CategoryCard({ category, onEdit, onDelete }: CategoryCar
                                 Aucune catégorie
                             </Typography>
                         ) : (
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                {category.incompatibleCategories.map((incompatible) => (
-                                    <Chip key={incompatible.id} label={incompatible.name} size="small" color="warning" />
-                                ))}
-                            </Box>
+                            <Typography variant="body2" color="text.secondary">
+                                {category.incompatibleCategories.map((c) => c.name).join(', ')}
+                            </Typography>
                         )}
                     </Stack>
                     <Stack direction="row" spacing={1} sx={{ mt: 'auto' }}>

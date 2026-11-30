@@ -1,14 +1,30 @@
 'use client';
 
-import { Autocomplete, Box, Button, Chip, CircularProgress, Stack, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Stack, TextField } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useEffect, useMemo } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
 
+import { FormAutocomplete } from '@/components/form/FormAutocomplete';
 import type { ISpeciesCategory } from '@/interface/entity/species-category.entity';
-import { categorySchema, type CategoryFormValues } from '../schema/category.schema';
+import {
+    categorySchema,
+    type CategoryFormValues,
+} from '../schema/category.schema';
 
-type CategoryOption = Pick<ISpeciesCategory, 'id' | 'name'>;
+export type CategoryOption = Pick<ISpeciesCategory, 'id' | 'name'> &
+    Partial<Pick<ISpeciesCategory, 'description'>>;
+
+// Définies hors du composant pour rester stables entre les rendus.
+const getCategoryId = (option: CategoryOption): string => option.id;
+const getCategoryName = (option: CategoryOption): string => option.name;
+const getCategoryDescription = (
+    option: CategoryOption
+): string | null | undefined => option.description;
+const formatCategoryCount = (count: number): string =>
+    count === 0
+        ? 'Aucune sélectionnée'
+        : `${count} catégorie${count > 1 ? 's' : ''} sélectionnée${count > 1 ? 's' : ''}`;
 
 interface CategoryFormProps {
     initialValues?: Partial<CategoryFormValues>;
@@ -50,12 +66,12 @@ export default function CategoryForm({
             incompatibleWithIds: initialValues?.incompatibleWithIds ?? [],
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [initialValues?.name, initialValues?.description, incompatibleKey, reset]);
-
-    const optionsById = useMemo(
-        () => new Map(categoryOptions.map((option) => [option.id, option])),
-        [categoryOptions],
-    );
+    }, [
+        initialValues?.name,
+        initialValues?.description,
+        incompatibleKey,
+        reset,
+    ]);
 
     return (
         <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -79,58 +95,42 @@ export default function CategoryForm({
                     minRows={3}
                     disabled={isLoading}
                 />
-                <Controller
+                <FormAutocomplete
                     name="incompatibleWithIds"
                     control={control}
-                    render={({ field }) => (
-                        <Autocomplete
-                            multiple
-                            options={categoryOptions}
-                            value={field.value
-                                .map((id) => optionsById.get(id))
-                                .filter((option): option is CategoryOption => Boolean(option))}
-                            onChange={(_event, selected) =>
-                                field.onChange(selected.map((option) => option.id))
-                            }
-                            getOptionLabel={(option) => option.name}
-                            isOptionEqualToValue={(option, value) => option.id === value.id}
-                            disabled={isLoading}
-                            noOptionsText="Aucune autre catégorie"
-                            renderValue={(selected, getItemProps) =>
-                                selected.map((option, index) => {
-                                    const { key, ...itemProps } = getItemProps({ index });
-                                    return (
-                                        <Chip
-                                            key={key}
-                                            label={option.name}
-                                            color="warning"
-                                            size="small"
-                                            {...itemProps}
-                                        />
-                                    );
-                                })
-                            }
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Catégories incompatibles"
-                                    error={Boolean(errors.incompatibleWithIds)}
-                                    helperText={
-                                        errors.incompatibleWithIds?.message ??
-                                        "L'incompatibilité s'applique dans les deux sens."
-                                    }
-                                />
-                            )}
-                        />
-                    )}
+                    multiple
+                    options={categoryOptions}
+                    getOptionValue={getCategoryId}
+                    getOptionLabel={getCategoryName}
+                    getOptionDescription={getCategoryDescription}
+                    label="Catégories incompatibles"
+                    placeholder="Rechercher une catégorie…"
+                    helperText="L'incompatibilité s'applique dans les deux sens."
+                    dialogTitle="Choisir les catégories incompatibles"
+                    noOptionsText="Aucune catégorie ne correspond à votre recherche"
+                    emptyText="Aucune catégorie incompatible pour l'instant"
+                    formatSelectionCount={formatCategoryCount}
+                    disabled={isLoading}
                 />
 
                 <Stack direction="row" spacing={1}>
-                    <Button type="button" onClick={onCancel} disabled={isLoading}>
+                    <Button
+                        type="button"
+                        onClick={onCancel}
+                        disabled={isLoading}
+                    >
                         Annuler
                     </Button>
-                    <Button type="submit" variant="contained" disabled={isLoading}>
-                        {isLoading ? <CircularProgress size={20} /> : submitLabel}
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        disabled={isLoading}
+                    >
+                        {isLoading ? (
+                            <CircularProgress size={20} />
+                        ) : (
+                            submitLabel
+                        )}
                     </Button>
                 </Stack>
             </Stack>
