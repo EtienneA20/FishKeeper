@@ -7,11 +7,15 @@ import GridViewTwoToneIcon from '@mui/icons-material/GridViewTwoTone';
 import ViewListTwoToneIcon from '@mui/icons-material/ViewListTwoTone';
 
 
-export default function ViewModeToggle(): React.JSX.Element {
+interface ViewModeToggleProps {
+  defaultView?: 'grid' | 'list';
+}
+
+export default function ViewModeToggle({ defaultView = 'grid' }: ViewModeToggleProps): React.JSX.Element {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const currentView = searchParams.get('viewmode') || 'grid';
+  const currentView = searchParams.get('viewmode') || defaultView;
 
   const viewModes = ['grid', 'list'];
 

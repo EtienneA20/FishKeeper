@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
     Box,
-    Button,
-    Container,
     Paper,
     Stack,
     TablePagination,
@@ -18,7 +16,6 @@ import {
     type GridPaginationModel,
     type GridSortModel,
 } from '@mui/x-data-grid';
-import { PlusIcon } from 'lucide-react';
 
 import { getCategoryOptions } from '@/actions/category.controller';
 import {
@@ -28,7 +25,13 @@ import {
     updateSpecies,
 } from '@/actions/species.controller';
 import ConfirmDialog from '@/components/utils/ConfirmDialog';
-import { ToogleRenderMode } from '@/components/utils/ToogleRenderMode';
+import ControlPointTwoToneIcon from '@mui/icons-material/ControlPointTwoTone';
+import DialogButton from '@/components/DialogButton';
+import PageHeaderCard from '@/components/PageHeaderCard';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ViewModeToggle from '@/components/ViewModeToggle';
 import SpeciesFormDialog from '@/form/dialog/SpeciesFormDialog';
 import type { SpeciesFormValues } from '@/form/schema/species.schema';
 import { useSpeciesTable } from '@/hooks/table/useSpeciesTable';
@@ -62,7 +65,8 @@ export default function SpeciesListPage(): React.JSX.Element {
     const disclosure = useCrudDisclosure<ISpeciesDetails>();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const [isModeTable, setIsModeTable] = useState<boolean>(true);
+    const searchParams = useSearchParams();
+    const isModeTable = (searchParams.get('viewmode') ?? 'list') === 'list';
     const isTableView = isMobile || isModeTable;
 
     // Pagination, tri et recherche sont faits côté serveur : la base contient trop d'espèces.
@@ -203,47 +207,51 @@ export default function SpeciesListPage(): React.JSX.Element {
     });
 
     return (
-        <Container maxWidth="xl" sx={{ py: 4 }}>
-            <Stack spacing={3}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <Box>
-                        <Typography variant="h4" component="h1">
-                            Espèces
-                        </Typography>
-                        <Typography color="text.secondary">
-                            Référencez les espèces et leurs paramètres de
-                            maintenance.
-                        </Typography>
-                        {[error, categoryError]
-                            .filter(Boolean)
-                            .map((message) => (
-                                <Typography key={message} color="error">
-                                    {message}
-                                </Typography>
-                            ))}
-                    </Box>
-                    <Button
-                        variant="contained"
-                        startIcon={<PlusIcon />}
-                        onClick={disclosure.openCreate}
-                    >
-                        Ajouter une espèce
-                    </Button>
-                    {!isMobile && (
-                        <ToogleRenderMode
-                            isTableView={isModeTable}
-                            onChange={setIsModeTable}
+        <Box sx={{ m: -3, p: 6, boxSizing: 'border-box', height: 'calc(100% + 48px)', overflowY: 'auto', scrollbarGutter: 'stable', backgroundColor: 'page.background' }}>
+            <PageHeaderCard
+                title="Espèces"
+                description="Référencez les espèces et leurs paramètres de maintenance."
+                statusSlot={
+                    <>
+                        {[error, categoryError].filter(Boolean).map((message) => (
+                            <Typography key={message} color="error">{message}</Typography>
+                        ))}
+                    </>
+                }
+                actionsSlot={
+                    <>
+                        <DialogButton
+                            startIcon={<ControlPointTwoToneIcon />}
+                            label="Ajouter une espèce"
+                            backgroundColor="darkBlueButton.background"
+                            textColor="darkBlueButton.colorText"
+                            onClick={disclosure.openCreate}
                         />
-                    )}
-                </Stack>
+                    </>
+                }
+            />
+            <Stack spacing={3}>
 
-                <TextField
-                    label="Rechercher (nom ou nom scientifique)"
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    size="small"
-                    sx={{ maxWidth: 420 }}
-                />
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+                        <DialogButton
+                            LinkComponent={Link}
+                            href="/data"
+                            startIcon={<ArrowBackRoundedIcon />}
+                            label="Retour"
+                            backgroundColor="grey.700"
+                            textColor="common.white"
+                        />
+                        <TextField
+                            label="Rechercher (nom ou nom scientifique)"
+                            value={searchInput}
+                            onChange={(event) => setSearchInput(event.target.value)}
+                            size="small"
+                            sx={{ flex: 1, maxWidth: 420 }}
+                        />
+                    </Box>
+                    {!isMobile && <ViewModeToggle defaultView="list" />}
+                </Box>
 
                 {isTableView ? (
                     <Paper
@@ -380,6 +388,6 @@ export default function SpeciesListPage(): React.JSX.Element {
                     )
                 }
             />
-        </Container>
+        </Box>
     );
 }

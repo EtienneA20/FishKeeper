@@ -7,7 +7,7 @@ import {
   Users,
   Waves,
 } from 'lucide-react';
-import { Box, Card, CardContent, Chip, Grid, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Chip, Grid, Typography } from '@mui/material';
 import prisma from '../../lib/db';
 import { requireDataAdminPage } from '@/lib/auth-guard';
 import DataModuleLink from '../../components/utils/DataModuleLink';
@@ -22,14 +22,6 @@ const MODULES = [
     icon: Users,
     color: '#2563eb',
     countKey: 'users',
-  },
-  {
-    title: 'Aquariums',
-    description: 'Consultez et administrez les aquariums enregistrés dans l’application.',
-    href: '/data/aquarium',
-    icon: Waves,
-    color: '#0891b2',
-    countKey: 'aquariums',
   },
   {
     title: 'Espèces',
