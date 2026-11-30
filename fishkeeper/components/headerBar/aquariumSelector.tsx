@@ -10,35 +10,30 @@ import {
   Avatar,
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-
-const MOCK_AQUARIUMS = [
-  {
-    id: 1,
-    name: 'Amazonien Discus 350L',
-    image: 'https://images.truffaut.com/media/wysiwyg/ANIMAUX/Poissons/Plantes_et_decoration/creer-aquarium-amazonien-1.jpg', 
-    volume: '350L',
-  },
-  {
-    id: 2,
-    name: 'Nano Récifal 60L',
-    image: 'https://upload.wikimedia.org/wikipedia/commons/b/b8/Aquarium_r%C3%A9cifal.JPG?utm_source=fr.wikipedia.org&utm_campaign=index&utm_content=original',
-    volume: '60L',
-  },
-  {
-    id: 3,
-    name: 'Aquascaping Iwagumi 120L',
-    image: 'https://aquarioslands.com/wp-content/uploads/2025/09/aquascaping.jpeg',
-    volume: '120L',
-  },
-];
+import SetMealTwoToneIcon from '@mui/icons-material/SetMealTwoTone';
+import { useAquariumSelection } from '@/contexts/AquariumSelectionContext';
 
 export default function AquariumSelector() {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [selectedId, setSelectedId] = React.useState<number>(1);
+  const {
+    aquariums,
+    selectedAquariumId,
+    isLoading,
+    isAuthenticated,
+    error,
+    selectAquarium,
+  } = useAquariumSelection();
 
   const open = Boolean(anchorEl);
   const selectedAquarium =
-    MOCK_AQUARIUMS.find((a) => a.id === selectedId) || MOCK_AQUARIUMS[0];
+    aquariums.find((aquarium) => aquarium.id === selectedAquariumId) ?? null;
+  const label = error
+    ? 'Erreur de chargement'
+    : isLoading
+      ? 'Chargement…'
+      : !isAuthenticated
+        ? 'Non connecté'
+        : selectedAquarium?.name ?? 'Aucun aquarium';
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -48,8 +43,8 @@ export default function AquariumSelector() {
     setAnchorEl(null);
   };
 
-  const handleSelect = (id: number) => {
-    setSelectedId(id);
+  const handleSelect = (id: string) => {
+    selectAquarium(id);
     handleClose();
   };
 
@@ -57,6 +52,8 @@ export default function AquariumSelector() {
     <>
       <ButtonBase
         onClick={handleClick}
+        disabled={isLoading || aquariums.length === 0}
+        aria-label={error ?? 'Sélectionner un aquarium'}
         sx={{
           display: 'flex',
           alignItems: 'center',
@@ -75,8 +72,7 @@ export default function AquariumSelector() {
         }}
       >
         <Avatar
-          src={selectedAquarium.image}
-          alt={selectedAquarium.name}
+          alt={selectedAquarium?.name ?? 'Aquarium'}
           variant="rounded"
           sx={{
             width: 32,
@@ -85,7 +81,9 @@ export default function AquariumSelector() {
             bgcolor: 'transparent',
             objectFit: 'contain',
           }}
-        />
+        >
+          <SetMealTwoToneIcon />
+        </Avatar>
 
         <Typography
           sx={{
@@ -95,7 +93,7 @@ export default function AquariumSelector() {
             whiteSpace: 'nowrap',
           }}
         >
-          {selectedAquarium.name}
+          {label}
         </Typography>
 
         <KeyboardArrowDownIcon
@@ -128,11 +126,11 @@ export default function AquariumSelector() {
           },
         }}
       >
-        {MOCK_AQUARIUMS.map((aquarium) => (
+        {aquariums.map((aquarium) => (
           <MenuItem
             key={aquarium.id}
             onClick={() => handleSelect(aquarium.id)}
-            selected={aquarium.id === selectedId}
+            selected={aquarium.id === selectedAquariumId}
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -151,11 +149,12 @@ export default function AquariumSelector() {
             }}
           >
             <Avatar
-              src={aquarium.image}
               alt={aquarium.name}
               variant="rounded"
               sx={{ width: 28, height: 28, borderRadius: '0.35rem' }}
-            />
+            >
+              <SetMealTwoToneIcon fontSize="small" />
+            </Avatar>
             <Box>
               <Typography sx={{ fontSize: '0.875rem', fontWeight: 'inherit' }}>
                 {aquarium.name}
