@@ -11,6 +11,7 @@ export interface EquipmentFormValues {
     status: EEquipmentStatus;
     purchasedAt?: string;
     maintenanceInterval?: number;
+    lastMaintainedAt?: string;
     notes?: string;
     imageURL?: string;
 }
@@ -46,6 +47,14 @@ export const equipmentSchema: yup.ObjectSchema<EquipmentFormValues> = yup.object
         .typeError("L'intervalle doit être un nombre.")
         .integer("L'intervalle doit être un nombre entier de jours.")
         .min(1, "L'intervalle doit être d'au moins 1 jour.")
+        .optional(),
+    lastMaintainedAt: yup
+        .string()
+        .test(
+            'not-in-future',
+            'La date de dernière maintenance ne peut pas être dans le futur.',
+            (value) => !value || new Date(value) <= new Date(),
+        )
         .optional(),
     notes: yup.string().trim().optional(),
     imageURL: yup

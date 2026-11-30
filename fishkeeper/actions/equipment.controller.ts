@@ -37,6 +37,7 @@ async function validateEquipmentDto(equipmentDto: IEquipmentDto): Promise<IEquip
     dto.brand = emptyToUndefined(dto.brand);
     dto.model = emptyToUndefined(dto.model);
     dto.purchasedAt = emptyToUndefined(dto.purchasedAt);
+    dto.lastMaintainedAt = emptyToUndefined(dto.lastMaintainedAt);
     dto.notes = emptyToUndefined(dto.notes);
     dto.imageURL = emptyToUndefined(dto.imageURL);
 
@@ -68,6 +69,44 @@ export async function createEquipment(equipmentDto: IEquipmentDto): Promise<void
             model: dto.model ?? null,
             maintenanceInterval: dto.maintenanceInterval ?? null,
             purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : null,
+            imageURL: dto.imageURL ?? null,
+            notes: dto.notes ?? null,
+            aquariumId: aquarium.id,
+        },
+    });
+
+    revalidatePath('/materiel');
+}
+
+export async function updateEquipment(id: string, equipmentDto: IEquipmentDto): Promise<void> {
+    const session = await requireRole();
+    const dto = await validateEquipmentDto(equipmentDto);
+
+    const equipment = await prisma.equipment.findFirst({
+        where: { id, aquarium: { ownerId: session.user.id } },
+    });
+    if (!equipment) {
+        throw new Error(EERROR_MESSAGE.EQUIPMENT_NOT_FOUND);
+    }
+
+    const aquarium = await prisma.aquarium.findFirst({
+        where: { id: dto.aquariumId, ownerId: session.user.id },
+    });
+    if (!aquarium) {
+        throw new Error(EERROR_MESSAGE.EQUIPMENT_AQUARIUM_INVALID);
+    }
+
+    await prisma.equipment.update({
+        where: { id: equipment.id },
+        data: {
+            name: dto.name,
+            type: dto.type,
+            status: dto.status,
+            brand: dto.brand ?? null,
+            model: dto.model ?? null,
+            maintenanceInterval: dto.maintenanceInterval ?? null,
+            purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : null,
+            lastMaintainedAt: dto.lastMaintainedAt ? new Date(dto.lastMaintainedAt) : null,
             imageURL: dto.imageURL ?? null,
             notes: dto.notes ?? null,
             aquariumId: aquarium.id,

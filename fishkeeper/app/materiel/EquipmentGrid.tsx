@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Chip, Grid } from '@mui/material';
 import { useSearchParams } from 'next/navigation';
 import EquipmentCard from './EquipmentCard';
-import { deleteEquipment } from '@/actions/equipment.controller';
+import EquipmentFormDialog from '@/form/dialog/EquipmentFormDialog';
+import type { EquipmentFormValues } from '@/form/schema/equipment.schema';
+import { deleteEquipment, updateEquipment } from '@/actions/equipment.controller';
 import { IEquipment } from '@/interface/entity/equipment.entity';
 import { IAquarium } from '@/interface/entity/aquarium.entity';
 import {
@@ -48,6 +50,31 @@ export default function EquipmentGrid({
     );
     const category = searchParams.get('category');
 
+    // Un seul dialog partagé par toutes les cartes. On garde l'équipement édité
+    // séparément de l'état "ouvert" pour que le titre ne bascule pas sur
+    // "Ajouter" pendant l'animation de fermeture.
+    const [editingEquipment, setEditingEquipment] = useState<IEquipment | null>(null);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleOpenEdit = (equipment: IEquipment): void => {
+        setEditingEquipment(equipment);
+        setIsEditOpen(true);
+    };
+
+    const handleSaveEdit = async (
+        values: EquipmentFormValues,
+        equipment: IEquipment | null,
+    ): Promise<void> => {
+        if (!equipment) return;
+        setIsSaving(true);
+        try {
+            await updateEquipment(equipment.id, values);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const filteredEquipments = category
         ? equipments.filter(
               (equipment) =>
@@ -56,6 +83,7 @@ export default function EquipmentGrid({
         : equipments;
 
     return (
+        <>
         <Grid container spacing={6} sx={{ mt: 6 }}>
             {filteredEquipments.map((equipment) => (
                 <Grid key={equipment.id} size={{ xs: 12, md: 6, lg: 4 }}>
@@ -115,10 +143,20 @@ export default function EquipmentGrid({
                             />
                         }
                         notes={equipment.notes}
+                        onEdit={() => handleOpenEdit(equipment)}
                         onDelete={() => deleteEquipment(equipment.id)}
                     />
                 </Grid>
             ))}
         </Grid>
+        <EquipmentFormDialog
+            open={isEditOpen}
+            data={editingEquipment}
+            aquariums={aquariums}
+            isLoading={isSaving}
+            onClose={() => setIsEditOpen(false)}
+            onSave={handleSaveEdit}
+        />
+        </>
     );
 }

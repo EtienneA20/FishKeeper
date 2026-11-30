@@ -20,6 +20,7 @@ interface EquipmentFormProps {
     onSubmit: (values: EquipmentFormValues) => void | Promise<void>;
     onCancel: () => void;
     submitLabel?: string;
+    showLastMaintainedAt?: boolean;
 }
 
 export default function EquipmentForm({
@@ -29,6 +30,7 @@ export default function EquipmentForm({
     onSubmit,
     onCancel,
     submitLabel = 'Enregistrer',
+    showLastMaintainedAt = false,
 }: EquipmentFormProps): React.JSX.Element {
     const getDefaultValues = (): Partial<EquipmentFormValues> => ({
         aquariumId: initialValues?.aquariumId ?? aquariumOptions[0]?.id ?? '',
@@ -39,6 +41,7 @@ export default function EquipmentForm({
         status: initialValues?.status ?? EEquipmentStatus.WORKING,
         purchasedAt: initialValues?.purchasedAt ?? '',
         maintenanceInterval: initialValues?.maintenanceInterval,
+        lastMaintainedAt: initialValues?.lastMaintainedAt ?? '',
         notes: initialValues?.notes ?? '',
         imageURL: initialValues?.imageURL ?? '',
     });
@@ -176,6 +179,18 @@ export default function EquipmentForm({
                         fullWidth
                         disabled={isLoading}
                     />
+                    {showLastMaintainedAt && (
+                        <TextField
+                            label="Dernière maintenance effectuée"
+                            type="date"
+                            {...register('lastMaintainedAt')}
+                            error={Boolean(errors.lastMaintainedAt)}
+                            helperText={errors.lastMaintainedAt?.message}
+                            slotProps={{ inputLabel: { shrink: true } }}
+                            fullWidth
+                            disabled={isLoading}
+                        />
+                    )}
                     <TextField
                         label="URL de l'image"
                         type="url"

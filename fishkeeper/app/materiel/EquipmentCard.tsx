@@ -26,6 +26,7 @@ interface EquipmentCardProps {
     imageURL?: string | null;
     details?: EquipmentCardDetail[];
     notes?: string | null;
+    onEdit?: () => void;
     onDelete?: () => Promise<void>;
 }
 
@@ -43,6 +44,7 @@ export default function EquipmentCard({
     imageURL,
     details = [],
     notes,
+    onEdit,
     onDelete,
 }: EquipmentCardProps): React.JSX.Element {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
@@ -54,6 +56,11 @@ export default function EquipmentCard({
 
     const handleCloseMenu = (): void => {
         setMenuAnchor(null);
+    };
+
+    const handleEdit = (): void => {
+        handleCloseMenu();
+        onEdit?.();
     };
 
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -169,7 +176,7 @@ export default function EquipmentCard({
                         },
                     }}
                 >
-                    <MenuItem onClick={handleCloseMenu}>
+                    <MenuItem onClick={handleEdit}>
                         <ListItemIcon>
                             <Pencil size={16} />
                         </ListItemIcon>

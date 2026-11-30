@@ -43,6 +43,7 @@ export default function EquipmentFormDialog({
                       status: data.status,
                       purchasedAt: toDateInputValue(data.purchasedAt),
                       maintenanceInterval: data.maintenanceInterval ?? undefined,
+                      lastMaintainedAt: toDateInputValue(data.lastMaintainedAt),
                       notes: data.notes ?? '',
                       imageURL: data.imageURL ?? '',
                   }
@@ -98,6 +99,7 @@ export default function EquipmentFormDialog({
                     onSubmit={handleSubmit}
                     onCancel={handleClose}
                     submitLabel={data ? 'Modifier' : 'Ajouter'}
+                    showLastMaintainedAt={Boolean(data)}
                 />
             </DialogContent>
         </Dialog>
