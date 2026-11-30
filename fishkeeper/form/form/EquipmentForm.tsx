@@ -2,7 +2,7 @@
 
 import { Box, CircularProgress, MenuItem, Stack, TextField } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import DialogButton from '@/components/DialogButton';
@@ -32,7 +32,7 @@ export default function EquipmentForm({
     submitLabel = 'Enregistrer',
     showLastMaintainedAt = false,
 }: EquipmentFormProps): React.JSX.Element {
-    const getDefaultValues = (): Partial<EquipmentFormValues> => ({
+    const getDefaultValues = useCallback((): Partial<EquipmentFormValues> => ({
         aquariumId: initialValues?.aquariumId ?? aquariumOptions[0]?.id ?? '',
         name: initialValues?.name ?? '',
         type: initialValues?.type,
@@ -44,7 +44,10 @@ export default function EquipmentForm({
         lastMaintainedAt: initialValues?.lastMaintainedAt ?? '',
         notes: initialValues?.notes ?? '',
         imageURL: initialValues?.imageURL ?? '',
-    });
+    }), [aquariumOptions, initialValues?.aquariumId, initialValues?.brand, initialValues?.imageURL, 
+        initialValues?.lastMaintainedAt, initialValues?.maintenanceInterval, initialValues?.model, 
+        initialValues?.name, initialValues?.notes, initialValues?.purchasedAt, initialValues?.status, 
+        initialValues?.type]);
 
     const {
         register,
@@ -59,7 +62,7 @@ export default function EquipmentForm({
 
     useEffect(() => {
         reset(getDefaultValues());
-    }, [initialValues, reset]);
+    }, [getDefaultValues, initialValues, reset]);
 
     return (
         <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
