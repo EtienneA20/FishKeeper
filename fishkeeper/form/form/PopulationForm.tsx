@@ -30,21 +30,27 @@ import {
 
 const SEARCH_DELAY_MS = 300;
 
+/** Le propriétaire n'est affiché que s'il est fourni (gestion des données). */
+export type AquariumFormOption = Pick<IPopulationAquariumOption, 'id' | 'name'> &
+    Partial<Pick<IPopulationAquariumOption, 'ownerName'>>;
+
 interface PopulationFormProps {
     initialValues?: Partial<PopulationFormValues>;
     /** Espèce déjà sélectionnée (modification), affichée sans attendre une recherche. */
     initialSpecies?: ISpeciesOption | null;
-    aquariumOptions: IPopulationAquariumOption[];
+    aquariumOptions: AquariumFormOption[];
     isLoading?: boolean;
     onSubmit: (values: PopulationFormValues) => void | Promise<void>;
     onCancel: () => void;
     submitLabel?: string;
+    /** Remplace les boutons par défaut (doit contenir un bouton `submit`). */
+    actionsSlot?: React.ReactNode;
 }
 
-export function formatAquariumOption(
-    option: IPopulationAquariumOption
-): string {
-    return `${option.name} — ${option.ownerName}`;
+export function formatAquariumOption(option: AquariumFormOption): string {
+    return option.ownerName
+        ? `${option.name} — ${option.ownerName}`
+        : option.name;
 }
 
 function formatSpeciesOption(option: ISpeciesOption): string {
@@ -61,6 +67,7 @@ export default function PopulationForm({
     onSubmit,
     onCancel,
     submitLabel = 'Enregistrer',
+    actionsSlot,
 }: PopulationFormProps): React.JSX.Element {
     const {
         register,
@@ -136,6 +143,8 @@ export default function PopulationForm({
                                 field.onChange(selected?.id ?? '')
                             }
                             getOptionLabel={formatAquariumOption}
+                            // Deux aquariums peuvent porter le même nom.
+                            getOptionKey={(option) => option.id}
                             isOptionEqualToValue={(option, value) =>
                                 option.id === value.id
                             }
@@ -268,26 +277,28 @@ export default function PopulationForm({
                     disabled={isLoading}
                 />
 
-                <Stack direction="row" spacing={1}>
-                    <Button
-                        type="button"
-                        onClick={onCancel}
-                        disabled={isLoading}
-                    >
-                        Annuler
-                    </Button>
-                    <Button
-                        type="submit"
-                        variant="contained"
-                        disabled={isLoading}
-                    >
-                        {isLoading ? (
-                            <CircularProgress size={20} />
-                        ) : (
-                            submitLabel
-                        )}
-                    </Button>
-                </Stack>
+                {actionsSlot ?? (
+                    <Stack direction="row" spacing={1}>
+                        <Button
+                            type="button"
+                            onClick={onCancel}
+                            disabled={isLoading}
+                        >
+                            Annuler
+                        </Button>
+                        <Button
+                            type="submit"
+                            variant="contained"
+                            disabled={isLoading}
+                        >
+                            {isLoading ? (
+                                <CircularProgress size={20} />
+                            ) : (
+                                submitLabel
+                            )}
+                        </Button>
+                    </Stack>
+                )}
             </Stack>
         </Box>
     );
