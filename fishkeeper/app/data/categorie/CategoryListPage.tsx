@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Box, Button, Container, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Box, Paper, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
-import { PlusIcon } from 'lucide-react';
 
 import {
 	createCategory,
@@ -12,7 +11,13 @@ import {
 	updateCategory,
 } from '@/actions/category.controller';
 import ConfirmDialog from '@/components/utils/ConfirmDialog';
-import { ToogleRenderMode } from '@/components/utils/ToogleRenderMode';
+import ControlPointTwoToneIcon from '@mui/icons-material/ControlPointTwoTone';
+import DialogButton from '@/components/DialogButton';
+import PageHeaderCard from '@/components/PageHeaderCard';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ViewModeToggle from '@/components/ViewModeToggle';
 import CategoryFormDialog from '@/form/dialog/CategoryFormDialog';
 import type { CategoryFormValues } from '@/form/schema/category.schema';
 import { useCategoryTable } from '@/hooks/table/useCategoryTable';
@@ -30,7 +35,8 @@ export default function CategoryListPage(): React.JSX.Element {
 	const disclosure = useCrudDisclosure<ISpeciesCategoryDetails>();
 	const theme = useTheme();
 	const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-	const [isModeTable, setIsModeTable] = useState<boolean>(true);
+	const searchParams = useSearchParams();
+	const isModeTable = (searchParams.get('viewmode') ?? 'list') === 'list';
 	const isTableView = isMobile || isModeTable;
 
 	useEffect(() => {
@@ -109,23 +115,39 @@ export default function CategoryListPage(): React.JSX.Element {
 	});
 
 	return (
-		<Container maxWidth="lg" sx={{ py: 4 }}>
-			<Stack spacing={3}>
-				<Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-					<Box>
-						<Typography variant="h4" component="h1">
-							Catégories
-						</Typography>
-						<Typography color="text.secondary">
-							Gérez les catégories d&apos;espèces et leurs incompatibilités.
-						</Typography>
+		<Box sx={{ m: -3, p: 6, boxSizing: 'border-box', height: 'calc(100% + 48px)', overflowY: 'auto', scrollbarGutter: 'stable', backgroundColor: 'page.background' }}>
+			<PageHeaderCard
+				title="Catégories"
+				description="Gérez les catégories d'espèces et leurs incompatibilités."
+				statusSlot={
+					<>
 						{error && <Typography color="error">{error}</Typography>}
-					</Box>
-					<Button variant="contained" startIcon={<PlusIcon />} onClick={disclosure.openCreate}>
-						Ajouter une catégorie
-					</Button>
-					{!isMobile && <ToogleRenderMode isTableView={isModeTable} onChange={setIsModeTable} />}
-				</Stack>
+					</>
+				}
+				actionsSlot={
+					<>
+						<DialogButton
+							startIcon={<ControlPointTwoToneIcon />}
+							label="Ajouter une catégorie"
+							backgroundColor="darkBlueButton.background"
+							textColor="darkBlueButton.colorText"
+							onClick={disclosure.openCreate}
+						/>
+					</>
+				}
+			/>
+			<Stack spacing={3}>
+				<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+					<DialogButton
+						LinkComponent={Link}
+						href="/data"
+						startIcon={<ArrowBackRoundedIcon />}
+						label="Retour"
+						backgroundColor="grey.700"
+						textColor="common.white"
+					/>
+					{!isMobile && <ViewModeToggle defaultView="list" />}
+				</Box>
 
 				{isTableView ? (
 					<Paper sx={{ height: 520, width: '100%', minWidth: 0, overflow: 'hidden' }}>
@@ -210,6 +232,6 @@ export default function CategoryListPage(): React.JSX.Element {
 					)
 				}
 			/>
-		</Container>
+		</Box>
 	);
 }

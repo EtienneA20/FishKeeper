@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Button, CircularProgress, Stack } from '@mui/material';
+import { Alert, CircularProgress, Stack } from '@mui/material';
 import { DownloadIcon } from 'lucide-react';
 import { exportAllData } from '@/actions/data.controller';
+import DialogButton from '@/components/DialogButton';
 
 function downloadJson(content: unknown, filename: string): void {
 	const file = new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' });
@@ -38,14 +39,14 @@ export default function ExportJsonButton(): React.JSX.Element {
 
 	return (
 		<Stack spacing={1} sx={{ alignItems: 'flex-end' }}>
-			<Button
-				variant="outlined"
+			<DialogButton
+				label={isExporting ? 'Export en cours…' : 'Exporter en JSON'}
 				startIcon={isExporting ? <CircularProgress size={18} /> : <DownloadIcon size={18} />}
+				backgroundColor="darkBlueButton.background"
+				textColor="darkBlueButton.colorText"
 				onClick={handleExport}
 				disabled={isExporting}
-			>
-				{isExporting ? 'Export en cours…' : 'Exporter en JSON'}
-			</Button>
+			/>
 			{error && <Alert severity="error">{error}</Alert>}
 		</Stack>
 	);
