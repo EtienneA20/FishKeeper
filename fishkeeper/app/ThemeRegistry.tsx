@@ -9,6 +9,36 @@ import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
 import { UserProvider } from '@/contexts/UserContext';
 import { SessionProvider } from 'next-auth/react';
 
+interface CardPalette {
+    background: string;
+    borderColor: string;
+    colorTitle: string;
+    colorText: string;
+    backgroundInput: string;
+}
+
+interface DarkBlueButtonPalette {
+    background: string;
+    colorText: string;
+}
+
+interface PagePalette {
+    background: string;
+}
+
+declare module '@mui/material/styles' {
+    interface Palette {
+        card: CardPalette;
+        darkBlueButton: DarkBlueButtonPalette;
+        page: PagePalette;
+    }
+    interface PaletteOptions {
+        card?: CardPalette;
+        darkBlueButton?: DarkBlueButtonPalette;
+        page?: PagePalette;
+    }
+}
+
 const theme = createTheme({
     breakpoints: {
     values: {
@@ -35,6 +65,20 @@ const theme = createTheme({
         mode: 'light',
         primary: {
             main: '#0288d1',
+        },
+        card: {
+            background: '#FFFFFF',
+            borderColor: '#C4C6CE',
+            colorTitle: '#000F22',
+            colorText: '#43474D',
+            backgroundInput: '#E5EEFF',
+        },
+        darkBlueButton: {
+            background: '#0A2540',
+            colorText: '#FFFFFF',
+        },
+        page: {
+            background: '#DBE6EC',
         },
     },
 });

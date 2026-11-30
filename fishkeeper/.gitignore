@@ -20,8 +20,9 @@
 **/.next/
 
 # next.js
-/.next/
+.next/
 /out/
+
 
 # production
 /build
