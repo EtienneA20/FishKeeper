@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import { COMPATIBILITY_DISPLAY } from '@/constants/fauna.constant';
 import type { ICompatibility } from '@/lib/compatibility';
+import FaunaStatus from './FaunaStatus';
 
 interface FaunaCompatibilityProps {
     compatibility: ICompatibility;
@@ -12,8 +12,6 @@ interface FaunaCompatibilityProps {
 export default function FaunaCompatibility({
     compatibility: { status, issues, missing },
 }: FaunaCompatibilityProps): React.JSX.Element {
-    const { label, dotColor, labelColor } = COMPATIBILITY_DISPLAY[status];
-
     return (
         <Box
             sx={{
@@ -27,20 +25,7 @@ export default function FaunaCompatibility({
                 borderRadius: 2,
             }}
         >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <Box
-                    sx={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        flexShrink: 0,
-                        backgroundColor: dotColor,
-                    }}
-                />
-                <Typography variant="body2" sx={{ color: labelColor, fontWeight: 500 }}>
-                    {label}
-                </Typography>
-            </Box>
+            <FaunaStatus status={status} />
             {issues.length > 0 && (
                 <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                     {issues.map((issue) => (

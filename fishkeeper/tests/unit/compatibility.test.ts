@@ -147,8 +147,8 @@ describe('checkCompatibility', () => {
 });
 
 describe('getAquariumLabels', () => {
-    it('gives each aquarium its own label, distinct from the « Tous » tab', () => {
-        const names = ['Salon', 'Salon', 'Salon (2)', 'Tous'];
+    it('gives each aquarium its own label', () => {
+        const names = ['Salon', 'Salon', 'Salon (2)'];
         const labels = getAquariumLabels(
             names.map((name, index) => ({ id: String(index), name }))
         );
@@ -156,7 +156,6 @@ describe('getAquariumLabels', () => {
             'Salon',
             'Salon (2)',
             'Salon (2) (2)',
-            'Tous (2)',
         ]);
     });
 });

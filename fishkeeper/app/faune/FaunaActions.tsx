@@ -12,7 +12,7 @@ interface FaunaActionsProps {
     onDelete: () => Promise<void>;
 }
 
-/** Menu « Modifier / Supprimer » partagé par la carte et la ligne de liste. */
+/** Menu « Modifier / Supprimer » d'un individu. */
 export default function FaunaActions({
     title,
     onEdit,

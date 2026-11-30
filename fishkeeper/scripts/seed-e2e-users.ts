@@ -18,7 +18,7 @@ const fixtures = [
 
 /** Data used by tests/e2e/fauna.spec.ts. ADMIN deliberately owns no aquarium. */
 async function seedFauna(prisma: PrismaClient): Promise<void> {
-    const species = await prisma.species.create({
+    const neon = await prisma.species.create({
         data: {
             name: 'Néon bleu',
             scientificName: 'Paracheirodon innesi',
@@ -28,6 +28,9 @@ async function seedFauna(prisma: PrismaClient): Promise<void> {
             categories: { create: { name: 'Characidés' } },
         },
     });
+
+    // Second species, so that the species filter has something to hide.
+    const guppy = await prisma.species.create({ data: { name: 'Guppy' } });
 
     // USER has an empty aquarium, to add, edit and delete an individual.
     await prisma.aquarium.create({
@@ -42,11 +45,21 @@ async function seedFauna(prisma: PrismaClient): Promise<void> {
     // Keeper has two aquariums with the same name; only the first one is too hot.
     const tanks = [
         {
-            individuals: ['Nemo', 'Marin'],
+            individuals: [
+                { name: 'Nemo', speciesId: neon.id },
+                { name: 'Marin', speciesId: neon.id },
+            ],
             temperature: 30,
             createdAt: '2026-01-01',
         },
-        { individuals: ['Dory'], temperature: 24, createdAt: '2026-01-02' },
+        {
+            individuals: [
+                { name: 'Dory', speciesId: neon.id },
+                { name: 'Bulle', speciesId: guppy.id },
+            ],
+            temperature: 24,
+            createdAt: '2026-01-02',
+        },
     ];
     for (const { individuals, temperature, createdAt } of tanks) {
         await prisma.aquarium.create({
@@ -57,12 +70,7 @@ async function seedFauna(prisma: PrismaClient): Promise<void> {
                 createdAt: new Date(createdAt),
                 owner: { connect: { email: 'keeper@example.test' } },
                 measurements: { create: { temperature } },
-                species: {
-                    create: individuals.map((name) => ({
-                        name,
-                        speciesId: species.id,
-                    })),
-                },
+                species: { create: individuals },
             },
         });
     }

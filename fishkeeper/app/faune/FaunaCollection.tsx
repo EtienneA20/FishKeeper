@@ -9,22 +9,24 @@ import type { PopulationFormValues } from '@/form/schema/population.schema';
 import type { IAquarium } from '@/interface/entity/aquarium.entity';
 import type { IMyPopulation } from '@/interface/entity/aquarium-population.entity';
 import { unwrapActionResult } from '@/lib/action-result';
-import FaunaCard, { type FaunaItemProps } from './FaunaCard';
+import type { IPopulationGroup } from '@/lib/population-groups';
+import FaunaCard from './FaunaCard';
+import type { FaunaItemProps } from './FaunaDetails';
 import FaunaListItem from './FaunaListItem';
 
 interface FaunaCollectionProps {
-    populations: IMyPopulation[];
+    groups: IPopulationGroup[];
     /** Aquariums dont le nom a été rendu unique (cf. getAquariumLabels). */
     aquariums: Pick<IAquarium, 'id' | 'name'>[];
 }
 
 export default function FaunaCollection({
-    populations,
+    groups,
     aquariums,
 }: FaunaCollectionProps): React.JSX.Element {
     const searchParams = useSearchParams();
-    // CategoryFilterBar enregistre l'onglet choisi (ici un aquarium) dans « category ».
-    const selectedAquarium = searchParams.get('category');
+    // CategoryFilterBar enregistre l'onglet choisi (ici une espèce) dans « category ».
+    const selectedSpecies = searchParams.get('category');
     const isListView = searchParams.get('viewmode') === 'list';
 
     const aquariumNames = useMemo(
@@ -54,22 +56,21 @@ export default function FaunaCollection({
         }
     };
 
-    const filteredPopulations = selectedAquarium
-        ? populations.filter(
-              (population) => aquariumNames.get(population.aquariumId) === selectedAquarium,
-          )
-        : populations;
+    const filteredGroups = selectedSpecies
+        ? groups.filter((group) => group.species.name === selectedSpecies)
+        : groups;
 
-    const getItemProps = (population: IMyPopulation): FaunaItemProps => ({
-        population,
-        aquariumLabel: aquariumNames.get(population.aquariumId) ?? '—',
-        onEdit: () => handleOpenEdit(population),
-        onDelete: async () => unwrapActionResult(await deleteMyPopulation(population.id)),
+    const getItemProps = (group: IPopulationGroup): FaunaItemProps => ({
+        group,
+        aquariumLabel: aquariumNames.get(group.aquariumId) ?? '—',
+        onEdit: handleOpenEdit,
+        onDelete: async (population) =>
+            unwrapActionResult(await deleteMyPopulation(population.id)),
     });
 
     return (
         <>
-            {filteredPopulations.length === 0 && (
+            {filteredGroups.length === 0 && (
                 <Typography
                     variant="h5"
                     sx={{
@@ -79,20 +80,20 @@ export default function FaunaCollection({
                         mt: 8,
                     }}
                 >
-                    {`Aucun individu dans l'aquarium « ${selectedAquarium} »`}
+                    {`Aucun individu de l'espèce « ${selectedSpecies} »`}
                 </Typography>
             )}
             {isListView ? (
-                <Stack spacing={2} sx={{ mt: 6 }}>
-                    {filteredPopulations.map((population) => (
-                        <FaunaListItem key={population.id} {...getItemProps(population)} />
+                <Stack spacing={2} sx={{ mt: 4 }}>
+                    {filteredGroups.map((group) => (
+                        <FaunaListItem key={group.id} {...getItemProps(group)} />
                     ))}
                 </Stack>
             ) : (
-                <Grid container spacing={6} sx={{ mt: 6 }}>
-                    {filteredPopulations.map((population) => (
-                        <Grid key={population.id} size={{ xs: 12, md: 6, lg: 4 }}>
-                            <FaunaCard {...getItemProps(population)} />
+                <Grid container spacing={3} sx={{ mt: 4 }}>
+                    {filteredGroups.map((group) => (
+                        <Grid key={group.id} size={{ xs: 12, md: 6, lg: 4 }}>
+                            <FaunaCard {...getItemProps(group)} />
                         </Grid>
                     ))}
                 </Grid>

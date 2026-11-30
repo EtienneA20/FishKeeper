@@ -108,14 +108,14 @@ test('a USER searches a species, then adds, edits and deletes an individual', as
     ).toBeVisible();
 });
 
-test('individuals are grouped by species and aquarium, even when aquariums share a name', async ({
+test('individuals are grouped by species and aquarium, and filtered by species', async ({
     page,
 }) => {
     await openFaunaPage(page, KEEPER);
 
-    // 3 individuals of one species in 2 aquariums: one card per aquarium.
-    await expect(page.getByText('3 individus / 1 espèce')).toBeVisible();
-    await expect(detailsButtons(page)).toHaveCount(2);
+    // Néon lives in 2 aquariums (one card each), Guppy in only one of them.
+    await expect(page.getByText('4 individus / 2 espèces')).toBeVisible();
+    await expect(detailsButtons(page)).toHaveCount(3);
     // Each card uses the reading of its own aquarium: only the first is too hot.
     await expect(page.getByText('Actuel: 30°C ✗')).toHaveCount(1);
     await expect(page.getByText('Actuel: 24°C ✓')).toHaveCount(1);
@@ -129,7 +129,10 @@ test('individuals are grouped by species and aquarium, even when aquariums share
     await page.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByRole('button', { name: /^Salon \(2\)/ }).click();
+    // The filter keeps a species in every aquarium, and its tab counts individuals.
+    await page.getByRole('button', { name: /^Néon bleu\s*3$/ }).click();
+    await expect(detailsButtons(page)).toHaveCount(2);
+    await page.getByRole('button', { name: /^Guppy\s*1$/ }).click();
     await expect(detailsButtons(page)).toHaveCount(1);
 
     // The toggle buttons have no accessible name: find the list one by its icon.
@@ -140,6 +143,6 @@ test('individuals are grouped by species and aquarium, even when aquariums share
     await expect(page).toHaveURL(/viewmode=list/);
     await expect(detailsButtons(page)).toHaveCount(1);
     await detailsButtons(page).click();
-    await expect(individual(page, 'Dory')).toBeVisible();
-    await expect(individual(page, 'Nemo')).toHaveCount(0);
+    await expect(individual(page, 'Bulle')).toBeVisible();
+    await expect(individual(page, 'Dory')).toHaveCount(0);
 });

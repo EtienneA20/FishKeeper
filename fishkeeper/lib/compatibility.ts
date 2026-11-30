@@ -9,8 +9,20 @@ import { formatRange } from '@/lib/format';
  */
 export type CompatibilityStatus = 'COMPATIBLE' | 'INCOMPATIBLE' | 'INCOMPLETE';
 
+export interface IParameterCheck {
+    label: string;
+    unit?: string;
+    min: number | null;
+    max: number | null;
+    /** Valeur du dernier relevé. */
+    value: number | null;
+    /** `null` : besoin ou relevé manquant, comparaison impossible. */
+    isOk: boolean | null;
+}
+
 export interface ICompatibility {
     status: CompatibilityStatus;
+    parameters: IParameterCheck[];
     /** Écarts constatés entre les besoins de l'espèce et l'aquarium. */
     issues: string[];
     /** Critères impossibles à vérifier, avec l'origine de la donnée manquante. */
@@ -98,7 +110,7 @@ export function checkCompatibility(
     }
 
     const { measurement } = aquarium;
-    const parameters = [
+    const needs: Omit<IParameterCheck, 'isOk'>[] = [
         {
             label: 'Température',
             unit: '°C',
@@ -126,24 +138,30 @@ export function checkCompatibility(
         },
     ];
 
-    for (const { label, unit, min, max, value } of parameters) {
+    const parameters = needs.map((need): IParameterCheck => {
+        const { label, unit, min, max, value } = need;
         if (min === null && max === null) {
             missing.push(`${label} (espèce)`);
-        } else if (value === null) {
+            return { ...need, isOk: null };
+        }
+        if (value === null) {
             missing.push(`${label} (relevé)`);
-        } else if (
-            (min !== null && value < min) ||
-            (max !== null && value > max)
-        ) {
+            return { ...need, isOk: null };
+        }
+
+        const isOk =
+            (min === null || value >= min) && (max === null || value <= max);
+        if (!isOk) {
             issues.push(
                 `${label} : ${value}${unit ? ` ${unit}` : ''} (besoin : ${formatRange(min, max, unit)})`
             );
         }
-    }
+        return { ...need, isOk };
+    });
 
     let status: CompatibilityStatus = 'COMPATIBLE';
     if (issues.length > 0) status = 'INCOMPATIBLE';
     else if (missing.length > 0) status = 'INCOMPLETE';
 
-    return { status, issues, missing };
+    return { status, parameters, issues, missing };
 }

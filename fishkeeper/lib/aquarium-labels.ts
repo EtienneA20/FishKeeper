@@ -1,16 +1,13 @@
 import type { IAquarium } from '@/interface/entity/aquarium.entity';
 
-/** Onglet de CategoryFilterBar qui désactive le filtre : aucun bac ne peut le remplacer. */
-const ALL_TAB = 'Tous';
-
 /**
- * Libellé unique de chaque aquarium (id → libellé) pour les onglets de filtre.
+ * Libellé unique de chaque aquarium (id → libellé).
  * Deux aquariums peuvent porter le même nom : les suivants sont numérotés.
  */
 export function getAquariumLabels(
     aquariums: Pick<IAquarium, 'id' | 'name'>[]
 ): Map<string, string> {
-    const used = new Set([ALL_TAB]);
+    const used = new Set<string>();
     const labels = new Map<string, string>();
 
     for (const { id, name } of aquariums) {

@@ -26,9 +26,8 @@ export default function FaunaHeaderCard({
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
-    const nbCompatible = populations.filter(
-        (population) => population.compatibility.status === 'COMPATIBLE',
-    ).length;
+    const nbIndividuals = populations.length;
+    const nbSpecies = new Set(populations.map((population) => population.speciesId)).size;
 
     const handleSave = async (values: PopulationFormValues): Promise<void> => {
         setIsSaving(true);
@@ -42,11 +41,11 @@ export default function FaunaHeaderCard({
     return (
         <>
             <PageHeaderCard
-                title="Faune & Flore"
-                description="Inventaire des habitants de vos aquariums et compatibilité avec leur bac."
+                title="Espèces & Vivant"
+                description="Inventaire détaillé du vivant et contrôle de compatibilité."
                 statusSlot={
                     <StatusChip
-                        label={`Individus compatibles (${nbCompatible}/${populations.length})`}
+                        label={`${nbIndividuals} individu${nbIndividuals > 1 ? 's' : ''} / ${nbSpecies} espèce${nbSpecies > 1 ? 's' : ''}`}
                         color="#009d8d"
                         backgroundColor="#e5f5f4"
                     />
