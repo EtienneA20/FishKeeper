@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { searchSpeciesOptions } from '@/actions/species.controller';
+import { FormAutocomplete } from '@/components/form/FormAutocomplete';
 import NumberField from '@/components/utils/NumberField';
 import {
     POPULATION_LIMITS,
@@ -47,6 +48,14 @@ export function formatAquariumOption(
     return `${option.name} — ${option.ownerName}`;
 }
 
+const getAquariumId = (option: IPopulationAquariumOption): string => option.id;
+const getAquariumName = (option: IPopulationAquariumOption): string =>
+    option.name;
+const getAquariumOwner = (option: IPopulationAquariumOption): string =>
+    `Propriétaire : ${option.ownerName}`;
+const formatAquariumCount = (count: number): string =>
+    count === 0 ? 'Obligatoire' : 'Aquarium sélectionné';
+
 function formatSpeciesOption(option: ISpeciesOption): string {
     return option.scientificName
         ? `${option.name} (${option.scientificName})`
@@ -79,11 +88,6 @@ export default function PopulationForm({
             speciesId: initialValues?.speciesId ?? '',
         },
     });
-
-    const aquariumsById = useMemo(
-        () => new Map(aquariumOptions.map((option) => [option.id, option])),
-        [aquariumOptions]
-    );
 
     // Recherche des espèces côté serveur : la base en contient trop pour tout charger.
     const [selectedSpecies, setSelectedSpecies] =
@@ -125,32 +129,21 @@ export default function PopulationForm({
     return (
         <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
             <Stack spacing={2} sx={{ pt: 1 }}>
-                <Controller
+                <FormAutocomplete
                     name="aquariumId"
                     control={control}
-                    render={({ field }) => (
-                        <Autocomplete
-                            options={aquariumOptions}
-                            value={aquariumsById.get(field.value) ?? null}
-                            onChange={(_event, selected) =>
-                                field.onChange(selected?.id ?? '')
-                            }
-                            getOptionLabel={formatAquariumOption}
-                            isOptionEqualToValue={(option, value) =>
-                                option.id === value.id
-                            }
-                            disabled={isLoading}
-                            noOptionsText="Aucun aquarium"
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Aquarium"
-                                    error={Boolean(errors.aquariumId)}
-                                    helperText={errors.aquariumId?.message}
-                                />
-                            )}
-                        />
-                    )}
+                    options={aquariumOptions}
+                    getOptionValue={getAquariumId}
+                    getOptionLabel={getAquariumName}
+                    getOptionDescription={getAquariumOwner}
+                    emptyValue=""
+                    label="Aquarium"
+                    dialogTitle="Choisir un aquarium"
+                    placeholder="Rechercher par nom ou propriétaire…"
+                    noOptionsText="Aucun aquarium ne correspond à votre recherche"
+                    emptyText="Aucun aquarium sélectionné"
+                    formatSelectionCount={formatAquariumCount}
+                    disabled={isLoading}
                 />
                 <Controller
                     name="speciesId"
