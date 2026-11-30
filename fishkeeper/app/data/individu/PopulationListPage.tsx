@@ -3,8 +3,6 @@
 import { useEffect, useState } from 'react';
 import {
     Box,
-    Button,
-    Container,
     Paper,
     Stack,
     Typography,
@@ -12,7 +10,6 @@ import {
     useTheme,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
-import { PlusIcon } from 'lucide-react';
 
 import {
     createPopulation,
@@ -22,7 +19,13 @@ import {
     updatePopulation,
 } from '@/actions/population.controller';
 import ConfirmDialog from '@/components/utils/ConfirmDialog';
-import { ToogleRenderMode } from '@/components/utils/ToogleRenderMode';
+import ControlPointTwoToneIcon from '@mui/icons-material/ControlPointTwoTone';
+import DialogButton from '@/components/DialogButton';
+import PageHeaderCard from '@/components/PageHeaderCard';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ViewModeToggle from '@/components/ViewModeToggle';
 import PopulationFormDialog from '@/form/dialog/PopulationFormDialog';
 import type { PopulationFormValues } from '@/form/schema/population.schema';
 import { usePopulationTable } from '@/hooks/table/usePopulationTable';
@@ -51,7 +54,8 @@ export default function PopulationListPage(): React.JSX.Element {
     const disclosure = useCrudDisclosure<IAquariumPopulationDetails>();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const [isModeTable, setIsModeTable] = useState<boolean>(true);
+    const searchParams = useSearchParams();
+    const isModeTable = (searchParams.get('viewmode') ?? 'list') === 'list';
     const isTableView = isMobile || isModeTable;
 
     useEffect(() => {
@@ -143,34 +147,39 @@ export default function PopulationListPage(): React.JSX.Element {
     });
 
     return (
-        <Container maxWidth="lg" sx={{ py: 4 }}>
-            <Stack spacing={3}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <Box>
-                        <Typography variant="h4" component="h1">
-                            Individus
-                        </Typography>
-                        <Typography color="text.secondary">
-                            Gérez les individus présents dans les aquariums.
-                        </Typography>
-                        {error && (
-                            <Typography color="error">{error}</Typography>
-                        )}
-                    </Box>
-                    <Button
-                        variant="contained"
-                        startIcon={<PlusIcon />}
-                        onClick={disclosure.openCreate}
-                    >
-                        Ajouter un individu
-                    </Button>
-                    {!isMobile && (
-                        <ToogleRenderMode
-                            isTableView={isModeTable}
-                            onChange={setIsModeTable}
+        <Box sx={{ m: -3, p: 6, boxSizing: 'border-box', height: 'calc(100% + 48px)', overflowY: 'auto', scrollbarGutter: 'stable', backgroundColor: 'page.background' }}>
+            <PageHeaderCard
+                title="Individus"
+                description="Gérez les individus présents dans les aquariums."
+                statusSlot={
+                    <>
+                        {error && <Typography color="error">{error}</Typography>}
+                    </>
+                }
+                actionsSlot={
+                    <>
+                        <DialogButton
+                            startIcon={<ControlPointTwoToneIcon />}
+                            label="Ajouter un individu"
+                            backgroundColor="darkBlueButton.background"
+                            textColor="darkBlueButton.colorText"
+                            onClick={disclosure.openCreate}
                         />
-                    )}
-                </Stack>
+                    </>
+                }
+            />
+            <Stack spacing={3}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                    <DialogButton
+                        LinkComponent={Link}
+                        href="/data"
+                        startIcon={<ArrowBackRoundedIcon />}
+                        label="Retour"
+                        backgroundColor="grey.700"
+                        textColor="common.white"
+                    />
+                    {!isMobile && <ViewModeToggle defaultView="list" />}
+                </Box>
 
                 {isTableView ? (
                     <Paper
@@ -259,6 +268,6 @@ export default function PopulationListPage(): React.JSX.Element {
                     )
                 }
             />
-        </Container>
+        </Box>
     );
 }

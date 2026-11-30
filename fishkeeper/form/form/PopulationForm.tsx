@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { searchSpeciesOptions } from '@/actions/species.controller';
+import { FormAutocomplete } from '@/components/form/FormAutocomplete';
 import NumberField from '@/components/utils/NumberField';
 import {
     POPULATION_LIMITS,
@@ -47,11 +48,12 @@ interface PopulationFormProps {
     actionsSlot?: React.ReactNode;
 }
 
-export function formatAquariumOption(option: AquariumFormOption): string {
-    return option.ownerName
-        ? `${option.name} — ${option.ownerName}`
-        : option.name;
-}
+const getAquariumId = (option: AquariumFormOption): string => option.id;
+const getAquariumName = (option: AquariumFormOption): string => option.name;
+const getAquariumOwner = (option: AquariumFormOption): string | null =>
+    option.ownerName ? `Propriétaire : ${option.ownerName}` : null;
+const formatAquariumCount = (count: number): string =>
+    count === 0 ? 'Obligatoire' : 'Aquarium sélectionné';
 
 function formatSpeciesOption(option: ISpeciesOption): string {
     return option.scientificName
@@ -87,10 +89,7 @@ export default function PopulationForm({
         },
     });
 
-    const aquariumsById = useMemo(
-        () => new Map(aquariumOptions.map((option) => [option.id, option])),
-        [aquariumOptions]
-    );
+    const hasOwners = aquariumOptions.some((option) => option.ownerName);
 
     // Recherche des espèces côté serveur : la base en contient trop pour tout charger.
     const [selectedSpecies, setSelectedSpecies] =
@@ -132,34 +131,25 @@ export default function PopulationForm({
     return (
         <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
             <Stack spacing={2} sx={{ pt: 1 }}>
-                <Controller
+                <FormAutocomplete
                     name="aquariumId"
                     control={control}
-                    render={({ field }) => (
-                        <Autocomplete
-                            options={aquariumOptions}
-                            value={aquariumsById.get(field.value) ?? null}
-                            onChange={(_event, selected) =>
-                                field.onChange(selected?.id ?? '')
-                            }
-                            getOptionLabel={formatAquariumOption}
-                            // Deux aquariums peuvent porter le même nom.
-                            getOptionKey={(option) => option.id}
-                            isOptionEqualToValue={(option, value) =>
-                                option.id === value.id
-                            }
-                            disabled={isLoading}
-                            noOptionsText="Aucun aquarium"
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Aquarium"
-                                    error={Boolean(errors.aquariumId)}
-                                    helperText={errors.aquariumId?.message}
-                                />
-                            )}
-                        />
-                    )}
+                    options={aquariumOptions}
+                    getOptionValue={getAquariumId}
+                    getOptionLabel={getAquariumName}
+                    getOptionDescription={getAquariumOwner}
+                    emptyValue=""
+                    label="Aquarium"
+                    dialogTitle="Choisir un aquarium"
+                    placeholder={
+                        hasOwners
+                            ? 'Rechercher par nom ou propriétaire…'
+                            : 'Rechercher par nom…'
+                    }
+                    noOptionsText="Aucun aquarium ne correspond à votre recherche"
+                    emptyText="Aucun aquarium sélectionné"
+                    formatSelectionCount={formatAquariumCount}
+                    disabled={isLoading}
                 />
                 <Controller
                     name="speciesId"

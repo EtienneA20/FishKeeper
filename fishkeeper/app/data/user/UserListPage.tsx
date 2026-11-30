@@ -4,8 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import {
 	Box,
-	Button,
-	Container,
 	Paper,
 	Stack,
 	Typography,
@@ -15,9 +13,14 @@ import {
 import { DataGrid } from '@mui/x-data-grid';
 
 
-import {  PlusIcon } from 'lucide-react';
 import { createUser, deleteUser, getUsers, updateUser } from '@/actions/user.controller';
-import { ToogleRenderMode } from '@/components/utils/ToogleRenderMode';
+import ControlPointTwoToneIcon from '@mui/icons-material/ControlPointTwoTone';
+import DialogButton from '@/components/DialogButton';
+import PageHeaderCard from '@/components/PageHeaderCard';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
+import ViewModeToggle from '@/components/ViewModeToggle';
 import UserCard from './UserCard';
 import UserFormDialog from '@/form/dialog/UserFormDialog';
 import { UserFormValues } from '@/form/schema/user.schema';
@@ -34,7 +37,8 @@ export default function UserListPage(): React.JSX.Element {
 	const disclosure = useCrudDisclosure<IUser>();
 	const theme = useTheme();
 	const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-	const [isModeTable, setIsModeTable] = useState<boolean>(true);
+	const searchParams = useSearchParams();
+	const isModeTable = (searchParams.get('viewmode') ?? 'list') === 'list';
 	const isTableView = isMobile || isModeTable;
 	const { data: session } = useSession();
 	const currentUser = session?.user;
@@ -114,36 +118,39 @@ export default function UserListPage(): React.JSX.Element {
 	});
 
 	return (
-		<Container maxWidth="lg" sx={{ py: 4 }}>
-			<Stack spacing={3} >
-				
-				<Stack
-					direction={{ xs: 'column', sm: 'row' }}
-					spacing={2}
-				>
-					<Box>
-						<Typography variant="h4" component="h1">
-							Utilisateurs
-						</Typography>
-						<Typography color="text.secondary">
-							Gérez les utilisateurs de Fishkeeper.
-						</Typography>
+		<Box sx={{ m: -3, p: 6, boxSizing: 'border-box', height: 'calc(100% + 48px)', overflowY: 'auto', scrollbarGutter: 'stable', backgroundColor: 'page.background' }}>
+			<PageHeaderCard
+				title="Utilisateurs"
+				description="Gérez les utilisateurs de Fishkeeper."
+				statusSlot={
+					<>
 						{error && <Typography color="error">{error}</Typography>}
-					</Box>
-					<Button
-						variant="contained"
-						startIcon={<PlusIcon/>}
-						onClick={disclosure.openCreate}
-					>
-						Ajouter un utilisateur
-					</Button>
-					{!isMobile && (
-						<ToogleRenderMode
-							isTableView={isModeTable}
-							onChange={setIsModeTable}
+					</>
+				}
+				actionsSlot={
+					<>
+						<DialogButton
+							startIcon={<ControlPointTwoToneIcon />}
+							label="Ajouter un utilisateur"
+							backgroundColor="darkBlueButton.background"
+							textColor="darkBlueButton.colorText"
+							onClick={disclosure.openCreate}
 						/>
-					)}
-				</Stack>
+					</>
+				}
+			/>
+			<Stack spacing={3}>
+				<Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+					<DialogButton
+						LinkComponent={Link}
+						href="/data"
+						startIcon={<ArrowBackRoundedIcon />}
+						label="Retour"
+						backgroundColor="grey.700"
+						textColor="common.white"
+					/>
+					{!isMobile && <ViewModeToggle defaultView="list" />}
+				</Box>
 
 				{isTableView ? (
 					<Paper sx={{ height: 520, width: '100%', minWidth: 0, overflow: 'hidden' }}>
@@ -200,6 +207,6 @@ export default function UserListPage(): React.JSX.Element {
 				onClose={disclosure.onClose}
 				onSave={handleSave}
 			/>
-		</Container>
+		</Box>
 	);
 }

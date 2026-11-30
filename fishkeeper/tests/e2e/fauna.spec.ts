@@ -65,7 +65,9 @@ test('a USER searches a species, then adds, edits and deletes an individual', as
     // The species search used to be reserved for admins.
     await page.getByRole('button', { name: 'Ajouter un individu' }).click();
     const addDialog = page.getByRole('dialog', { name: 'Ajouter un individu' });
-    await expect(addDialog.getByLabel('Aquarium')).toHaveValue('Bac de User');
+    await expect(
+        addDialog.getByText('Bac de User', { exact: true })
+    ).toBeVisible();
     await addDialog.getByLabel('Espèce').fill('innesi');
     await page.getByRole('option', { name: /Néon bleu/ }).click();
     await addDialog.getByLabel('Nom', { exact: true }).fill('Bubulle');
@@ -85,7 +87,8 @@ test('a USER searches a species, then adds, edits and deletes an individual', as
     await expect(editDialog.getByLabel('Espèce')).toHaveValue(/Néon bleu/);
     await expect(editDialog.getByLabel('Taille (cm)')).toHaveValue('3,5');
     await editDialog.getByLabel('Nom', { exact: true }).fill('Splash');
-    await editDialog.getByRole('button', { name: 'Modifier' }).click();
+    // The aquarium picker also has a « Modifier » button: target the submit one.
+    await editDialog.locator('button[type="submit"]').click();
     await expect(editDialog).toBeHidden();
     await expect(individual(page, 'Splash')).toBeVisible();
     await expect(individual(page, 'Bubulle')).toHaveCount(0);

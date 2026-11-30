@@ -7,11 +7,12 @@ import {
   Users,
   Waves,
 } from 'lucide-react';
-import { Box, Card, CardContent, Chip, Grid, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Chip, Grid, Typography } from '@mui/material';
 import prisma from '../../lib/db';
 import { requireDataAdminPage } from '@/lib/auth-guard';
 import DataModuleLink from '../../components/utils/DataModuleLink';
 import ExportJsonButton from '../../components/utils/ExportJsonButton';
+import PageHeaderCard from '@/components/PageHeaderCard';
 
 const MODULES = [
   {
@@ -21,14 +22,6 @@ const MODULES = [
     icon: Users,
     color: '#2563eb',
     countKey: 'users',
-  },
-  {
-    title: 'Aquariums',
-    description: 'Consultez et administrez les aquariums enregistrés dans l’application.',
-    href: '/data/aquarium',
-    icon: Waves,
-    color: '#0891b2',
-    countKey: 'aquariums',
   },
   {
     title: 'Espèces',
@@ -102,22 +95,14 @@ export default async function DataHomePage(): Promise<React.JSX.Element> {
     populations,
   };
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', py: { xs: 2, md: 4 } }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        sx={{ mb: 4, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' } }}
-      >
-        <Stack spacing={1}>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
-            Gestion des données
-          </Typography>
-          <Typography color="text.secondary">
-            Accédez rapidement aux différents référentiels de Fishkeeper.
-          </Typography>
-        </Stack>
-        <ExportJsonButton />
-      </Stack>
+    <Box sx={{ m: -3, p: 6, boxSizing: 'border-box', height: 'calc(100% + 48px)', overflowY: 'auto', scrollbarGutter: 'stable', backgroundColor: 'page.background' }}>
+      <PageHeaderCard
+        title="Gestion des données"
+        description="Accédez rapidement aux différents référentiels de Fishkeeper."
+        actionsSlot={
+          <ExportJsonButton />
+        }
+      />
 
       <Grid container spacing={3}>
         {MODULES.map((module) => {
@@ -129,9 +114,10 @@ export default async function DataHomePage(): Promise<React.JSX.Element> {
                 sx={{
                   height: '100%',
                   border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 3,
-                  backgroundColor: 'background.paper',
+                  borderColor: 'card.borderColor',
+                  borderRadius: 4,
+                  backgroundColor: 'card.background',
+                  boxShadow: 'none',
                   transition: 'transform 160ms ease, box-shadow 160ms ease',
                   '&:hover': {
                     transform: 'translateY(-5px)',
