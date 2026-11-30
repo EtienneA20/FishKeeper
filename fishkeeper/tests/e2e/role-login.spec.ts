@@ -1,34 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { logIn, openLoginPage, PASSWORD } from './login';
+
 // Accounts created by scripts/seed-e2e-users.ts.
-const PASSWORD = 'Fishkeeper-test-123!';
 const USER = 'user@example.test';
 const ADMIN = 'admin@example.test';
 const SUDO = 'sudo@example.test';
 
 // User management now lives under /data (see app/data/user).
 const USERS_PAGE = '/data/user';
-
-async function openLoginPage(page: Page): Promise<void> {
-    // Once React has loaded, next-auth checks the session (twice in dev, StrictMode) and
-    // each answer sets a new CSRF cookie. Logging in while one is still pending makes
-    // next-auth silently reject the login, so wait for the first answer, then for the rest.
-    const sessionChecked = page.waitForResponse((response) =>
-        response.url().endsWith('/api/auth/session')
-    );
-    await page.goto('/login');
-    await sessionChecked;
-    await page.waitForLoadState('networkidle');
-}
-
-/** Logs in and waits for the redirect to the dashboard. */
-async function logIn(page: Page, email: string): Promise<void> {
-    await openLoginPage(page);
-    await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Mot de passe').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(/127\.0\.0\.1:3100\/$/);
-}
 
 async function openUsersPage(page: Page): Promise<void> {
     await page.goto(USERS_PAGE);

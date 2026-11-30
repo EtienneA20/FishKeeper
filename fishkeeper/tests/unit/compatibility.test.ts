@@ -35,7 +35,7 @@ describe('checkCompatibility', () => {
             aquarium,
             { ...aquarium, grossVolume: 60, measurement: atBounds },
         ]) {
-            expect(checkCompatibility(species, tank)).toEqual({
+            expect(checkCompatibility(species, tank)).toMatchObject({
                 status: 'COMPATIBLE',
                 issues: [],
                 missing: [],
@@ -72,7 +72,7 @@ describe('checkCompatibility', () => {
     it('never concludes to a compatibility without all the data', () => {
         expect(
             checkCompatibility(species, { ...aquarium, measurement: null })
-        ).toEqual({
+        ).toMatchObject({
             status: 'INCOMPLETE',
             issues: [],
             missing: [
@@ -93,7 +93,7 @@ describe('checkCompatibility', () => {
                 },
                 aquarium
             )
-        ).toEqual({
+        ).toMatchObject({
             status: 'INCOMPLETE',
             issues: [],
             missing: ["Type d'eau (espèce)", 'Volume (espèce)', 'pH (espèce)'],
@@ -110,11 +110,29 @@ describe('checkCompatibility', () => {
                 ...aquarium,
                 measurement: { ...measurement, temperature: 30, kh: null },
             })
-        ).toEqual({
+        ).toMatchObject({
             status: 'INCOMPATIBLE',
             issues: ['Température : 30 °C (besoin : 20 – 26 °C)'],
             missing: ['KH (relevé)'],
         });
+    });
+
+    it('tells for each parameter whether the reading is fine, wrong or unknown', () => {
+        const { parameters } = checkCompatibility(
+            { ...species, minGh: null, maxGh: null },
+            {
+                ...aquarium,
+                measurement: { ...measurement, temperature: 30, kh: null },
+            }
+        );
+        expect(
+            parameters.map(({ label, value, isOk }) => [label, value, isOk])
+        ).toEqual([
+            ['Température', 30, false],
+            ['pH', 6.5, true],
+            ['GH', 5, null],
+            ['KH', null, null],
+        ]);
     });
 
     it('supports a need with a single bound', () => {
