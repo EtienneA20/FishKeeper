@@ -1,5 +1,5 @@
 import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
-import { Box, Button, Chip, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 
 import type { ISpeciesCategoryDetails } from '@/interface/entity/species-category.entity';
 
@@ -40,11 +40,14 @@ export const useCategoryTable = ({
                     Aucune
                 </Typography>
             ) : (
-                <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', height: '100%', overflow: 'hidden' }}>
-                    {params.row.incompatibleCategories.map((category) => (
-                        <Chip key={category.id} label={category.name} size="small" color="warning" />
-                    ))}
-                </Box>
+                <Typography
+                    variant="body2"
+                    noWrap
+                    title={params.row.incompatibleCategories.map((c) => c.name).join(', ')}
+                    sx={{ lineHeight: 'inherit' }}
+                >
+                    {params.row.incompatibleCategories.map((c) => c.name).join(', ')}
+                </Typography>
             ),
     },
     {
