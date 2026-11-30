@@ -17,6 +17,7 @@ import Inventory2TwoToneIcon from '@mui/icons-material/Inventory2TwoTone';
 import { useSession } from 'next-auth/react';
 import { canManageData } from '@/constants/enum/role.enum';
 import SidebarItem from './SidebarItem';
+import SidebarDecor from './SidebarDecor';
 import Link from 'next/link';
 
 const SIDEBAR_STORAGE_KEY = 'sidebar_open';
@@ -47,11 +48,12 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (p) => p !== 'open' })<{ o
         easing: theme.transitions.easing.sharp,
         duration: theme.transitions.duration.enteringScreen,
       }),
-      backgroundColor: '#031c38',
+      background: 'linear-gradient(160deg, #04101a 0%, #082032 50%, #061926 100%)',
       color: '#8fa0b5',
       overflowX: 'hidden',
       border: 'none',
       boxSizing: 'border-box',
+      '& > *:not(.sidebar-decor)': { position: 'relative', zIndex: 1 },
     },
   })
 );
@@ -84,6 +86,8 @@ export default function AppSidebar() {
 
   return (
     <Drawer variant="permanent" open={open}>
+      <SidebarDecor open={open} />
+
       <Box sx={{ display: 'flex', justifyContent: open ? 'flex-end' : 'center', p: 1 }}>
         <IconButton onClick={toggleDrawer} sx={{ color: '#8fa0b5' }}>
           {open ? <ChevronLeftIcon /> : <ChevronRightIcon />}
