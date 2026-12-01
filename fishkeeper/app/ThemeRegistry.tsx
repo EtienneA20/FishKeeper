@@ -8,6 +8,7 @@ import { CacheProvider } from '@emotion/react';
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
 import { UserProvider } from '@/contexts/UserContext';
 import { SessionProvider } from 'next-auth/react';
+import { AquariumSelectionProvider } from '@/contexts/AquariumSelectionContext';
 
 interface CardPalette {
     background: string;
@@ -143,7 +144,11 @@ export default function ThemeRegistry({
             <ThemeProvider theme={theme}>
                 <CssBaseline />
                 <SessionProvider>
-                    <UserProvider>{children}</UserProvider>
+                    <UserProvider>
+                        <AquariumSelectionProvider>
+                            {children}
+                        </AquariumSelectionProvider>
+                    </UserProvider>
                 </SessionProvider>
             </ThemeProvider>
         </CacheProvider>
