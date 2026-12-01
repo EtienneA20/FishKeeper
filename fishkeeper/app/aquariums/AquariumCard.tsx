@@ -53,12 +53,65 @@ export default function AquariumCard({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2,
+                transition:
+                    'transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease',
                 backgroundColor: 'card.background',
                 border: '1px solid',
                 borderColor: 'card.borderColor',
                 borderRadius: 4,
+                '&:hover': {
+                    transform: 'translateY(-3px)',
+                    borderColor: 'rgba(18, 110, 130, 0.55)',
+                    boxShadow:
+                        '0 0 0 1px rgba(18, 110, 130, 0.12), 0 0 22px 4px rgba(18, 110, 130, 0.2), 0 12px 28px rgba(3, 28, 56, 0.12)',
+                },
+                '@media (prefers-reduced-motion: reduce)': {
+                    transition: 'none',
+                    '&:hover': { transform: 'none' },
+                },
             }}
         >
+            {aquarium.imageURL && (
+                <Box
+                    sx={{
+                        position: 'relative',
+                        width: '100%',
+                        height: { xs: 150, sm: 180 },
+                        overflow: 'hidden',
+                        border: '1px solid rgba(0, 0, 0, 0.1)',
+                        borderRadius: 3,
+                    }}
+                >
+                    <Box
+                        component="img"
+                        src={aquarium.imageURL}
+                        alt={aquarium.name}
+                        loading="lazy"
+                        sx={{
+                            display: 'block',
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                        }}
+                    />
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            left: 1.5,
+                            bottom: 1.5,
+                            px: 1,
+                            py: 0.5,
+                            color: 'common.white',
+                            backgroundColor: 'rgba(3, 28, 56, 0.78)',
+                            borderRadius: 1,
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                        }}
+                    >
+                        {aquarium.netVolume} L
+                    </Box>
+                </Box>
+            )}
             <Box
                 sx={{
                     display: 'flex',
@@ -66,21 +119,7 @@ export default function AquariumCard({
                     gap: 1.5,
                 }}
             >
-                {aquarium.imageURL ? (
-                    <Box
-                        component="img"
-                        src={aquarium.imageURL}
-                        alt={aquarium.name}
-                        sx={{
-                            width: 56,
-                            height: 56,
-                            flexShrink: 0,
-                            objectFit: 'cover',
-                            border: '1px solid rgba(0, 0, 0, 0.1)',
-                            borderRadius: 3,
-                        }}
-                    />
-                ) : (
+                {!aquarium.imageURL && (
                     <Avatar
                         sx={{
                             width: 56,

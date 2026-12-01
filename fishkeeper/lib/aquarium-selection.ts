@@ -1,6 +1,7 @@
 export interface AquariumSelectionOption {
     id: string;
     name: string;
+    imageURL?: string | null;
 }
 
 export function resolveSelectedAquariumId(
