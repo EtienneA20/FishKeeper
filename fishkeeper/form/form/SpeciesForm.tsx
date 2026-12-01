@@ -1,10 +1,8 @@
 'use client';
 
 import {
-    Autocomplete,
     Box,
     Button,
-    Chip,
     CircularProgress,
     FormControl,
     FormHelperText,
@@ -17,9 +15,9 @@ import {
     Typography,
 } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import { FormAutocomplete } from '@/components/form/FormAutocomplete';
 import NumberField from '@/components/utils/NumberField';
 import {
     AGGRESSIVENESS_LABEL,
@@ -38,6 +36,13 @@ import {
 } from '../schema/species.schema';
 
 type CategoryOption = Pick<ISpeciesCategory, 'id' | 'name'>;
+
+const getCategoryId = (option: CategoryOption): string => option.id;
+const getCategoryName = (option: CategoryOption): string => option.name;
+const formatCategoryCount = (count: number): string =>
+    count === 0
+        ? 'Au moins une catégorie requise'
+        : `${count} catégorie${count > 1 ? 's' : ''} sélectionnée${count > 1 ? 's' : ''}`;
 type NumberFieldName = keyof Pick<
     SpeciesFormValues,
     | 'minTemperature'
@@ -116,11 +121,6 @@ export default function SpeciesForm({
         },
     });
 
-    const optionsById = useMemo(
-        () => new Map(categoryOptions.map((option) => [option.id, option])),
-        [categoryOptions]
-    );
-
     const numberField = (
         name: NumberFieldName,
         label: string,
@@ -175,54 +175,20 @@ export default function SpeciesForm({
                     fullWidth
                     disabled={isLoading}
                 />
-                <Controller
+                <FormAutocomplete
                     name="categoryIds"
                     control={control}
-                    render={({ field }) => (
-                        <Autocomplete
-                            multiple
-                            options={categoryOptions}
-                            value={field.value
-                                .map((id) => optionsById.get(id))
-                                .filter((option): option is CategoryOption =>
-                                    Boolean(option)
-                                )}
-                            onChange={(_event, selected) =>
-                                field.onChange(
-                                    selected.map((option) => option.id)
-                                )
-                            }
-                            getOptionLabel={(option) => option.name}
-                            isOptionEqualToValue={(option, value) =>
-                                option.id === value.id
-                            }
-                            disabled={isLoading}
-                            noOptionsText="Aucune catégorie"
-                            renderValue={(selected, getItemProps) =>
-                                selected.map((option, index) => {
-                                    const { key, ...itemProps } = getItemProps({
-                                        index,
-                                    });
-                                    return (
-                                        <Chip
-                                            key={key}
-                                            label={option.name}
-                                            size="small"
-                                            {...itemProps}
-                                        />
-                                    );
-                                })
-                            }
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Catégories"
-                                    error={Boolean(errors.categoryIds)}
-                                    helperText={errors.categoryIds?.message}
-                                />
-                            )}
-                        />
-                    )}
+                    multiple
+                    options={categoryOptions}
+                    getOptionValue={getCategoryId}
+                    getOptionLabel={getCategoryName}
+                    label="Catégories"
+                    dialogTitle="Choisir les catégories de l'espèce"
+                    placeholder="Rechercher une catégorie…"
+                    noOptionsText="Aucune catégorie ne correspond à votre recherche"
+                    emptyText="Aucune catégorie sélectionnée"
+                    formatSelectionCount={formatCategoryCount}
+                    disabled={isLoading}
                 />
                 <TextField
                     label="Description"

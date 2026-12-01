@@ -34,7 +34,7 @@ export default function CategoryFormDialog({
         () =>
             categories
                 .filter((category) => category.id !== data?.id)
-                .map(({ id, name }) => ({ id, name })),
+                .map(({ id, name, description }) => ({ id, name, description })),
         [categories, data?.id],
     );
 
