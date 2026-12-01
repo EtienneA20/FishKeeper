@@ -27,6 +27,8 @@ export enum EERROR_MESSAGE {
     EQUIPMENT_AQUARIUM_INVALID = 'Aquarium invalide.',
     EQUIPMENT_NOT_FOUND = 'Équipement introuvable.',
     EQUIPMENT_MAINTENANCE_BEFORE_PURCHASE = "La dernière maintenance ne peut pas être antérieure à la date d'achat.",
+    AQUARIUM_VALIDATION = "Les données de l'aquarium sont invalides.",
+    AQUARIUM_VOLUMES_INVALID = 'Le volume net doit être positif et inférieur ou égal au volume brut.',
     SPECIES_NAME_REQUIRED = "Le nom de l'espèce est obligatoire.",
     SPECIES_NAME_TOO_SHORT = "Le nom de l'espèce doit contenir au moins 2 caractères.",
     SPECIES_NAME_TAKEN = 'Une espèce porte déjà ce nom.',

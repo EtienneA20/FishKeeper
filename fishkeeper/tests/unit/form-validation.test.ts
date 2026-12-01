@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { aquariumSchema } from '@/form/schema/aquarium.schema';
 import { populationSchema } from '@/form/schema/population.schema';
 import { speciesSchema } from '@/form/schema/species.schema';
 import {
@@ -87,5 +88,37 @@ describe('populationSchema', () => {
         await expect(
             populationSchema.validate({ ...valid, ...overrides })
         ).rejects.toThrow(message);
+    });
+});
+
+describe('aquariumSchema', () => {
+    const valid = {
+        name: 'Bac salon',
+        grossVolume: 120,
+        netVolume: 100,
+        waterType: 'FRESH_SOFT',
+    };
+
+    it('accepts a valid image URL and treats an empty one as absent', async () => {
+        await expect(
+            aquariumSchema.validate({
+                ...valid,
+                imageURL: 'https://example.test/aquarium.jpg',
+            })
+        ).resolves.toMatchObject({
+            imageURL: 'https://example.test/aquarium.jpg',
+        });
+
+        const validated = await aquariumSchema.validate({
+            ...valid,
+            imageURL: '',
+        });
+        expect(validated.imageURL).toBeUndefined();
+    });
+
+    it('rejects an invalid image URL', async () => {
+        await expect(
+            aquariumSchema.validate({ ...valid, imageURL: 'not a URL' })
+        ).rejects.toThrow("L'URL de l'image est invalide.");
     });
 });

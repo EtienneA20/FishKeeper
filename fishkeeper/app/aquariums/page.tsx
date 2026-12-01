@@ -1,23 +1,17 @@
-import { Typography, Container, Box } from '@mui/material';
-import SetMealTwoToneIcon from '@mui/icons-material/SetMealTwoTone';
+import { getServerSession } from 'next-auth';
+import { redirect } from 'next/navigation';
 
+import { authOptions } from '@/auth';
+import { getMyAquariums } from '@/actions/aquarium.controller';
+import AquariumsPageClient from './AquariumsPageClient';
 
-export default function aquariumsHomePage() {
-    return (
-        <Container maxWidth="sm">
-            <Box
-                sx={{
-                    my: 4,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                }}
-            >
-                <Typography variant="h4" component="h1" gutterBottom>
-                    Bienvenue sur la page mes aquariums
-                </Typography>
-                <SetMealTwoToneIcon />
-            </Box>
-        </Container>
-    );
+export default async function AquariumsPage(): Promise<React.JSX.Element> {
+    const session = await getServerSession(authOptions);
+    if (!session) {
+        redirect('/login');
+    }
+
+    const aquariums = await getMyAquariums();
+
+    return <AquariumsPageClient aquariums={aquariums} />;
 }
