@@ -14,6 +14,7 @@ import { ActionError, runAction, type ActionResult } from '@/lib/action-result';
 import { requireRole } from '@/lib/auth-guard';
 import prisma from '@/lib/db';
 import { assertValidDto, emptyToUndefined } from '@/lib/validate-dto';
+import { recalculateAquariumNetVolume } from '@/lib/aquarium-volume';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,7 +22,9 @@ const POPULATION_DETAILS_INCLUDE = {
     aquarium: {
         select: { id: true, name: true, owner: { select: { name: true } } },
     },
-    species: { select: { id: true, name: true, scientificName: true } },
+    species: {
+        select: { id: true, name: true, scientificName: true, minVolume: true },
+    },
 } as const;
 
 interface PopulationRow {
@@ -35,7 +38,12 @@ interface PopulationRow {
     aquariumId: string;
     speciesId: string;
     aquarium: { id: string; name: string; owner: { name: string } };
-    species: { id: string; name: string; scientificName: string | null };
+    species: {
+        id: string;
+        name: string;
+        scientificName: string | null;
+        minVolume: number | null;
+    };
 }
 
 interface PopulationData {
@@ -54,6 +62,7 @@ function revalidatePopulationPages(): void {
     revalidatePath('/data/individu');
     revalidatePath('/data/espece');
     revalidatePath('/data');
+    revalidatePath('/aquariums');
 }
 
 function toPopulationDetails({
@@ -71,7 +80,8 @@ function toPopulationDetails({
 }
 
 async function validatePopulationDto(
-    populationDto: IAquariumPopulationDto
+    populationDto: IAquariumPopulationDto,
+    allowExistingSpeciesWithoutMinimumVolume = false
 ): Promise<PopulationData> {
     const dto = Object.assign(new IAquariumPopulationDto(), populationDto);
     dto.name = emptyToUndefined(dto.name);
@@ -101,12 +111,20 @@ async function validatePopulationDto(
         }),
         prisma.species.findUnique({
             where: { id: dto.speciesId },
-            select: { id: true },
+            select: { id: true, minVolume: true },
         }),
     ]);
     if (!aquarium)
         throw new ActionError(EERROR_MESSAGE.POPULATION_AQUARIUM_INVALID);
     if (!species) throw new ActionError(EERROR_MESSAGE.SPECIES_NOT_FOUND);
+    if (
+        species.minVolume === null &&
+        !allowExistingSpeciesWithoutMinimumVolume
+    ) {
+        throw new ActionError(
+            EERROR_MESSAGE.AQUARIUM_SPECIES_MIN_VOLUME_REQUIRED
+        );
+    }
 
     return {
         name: dto.name ?? null,
@@ -118,17 +136,6 @@ async function validatePopulationDto(
         aquariumId: dto.aquariumId,
         speciesId: dto.speciesId,
     };
-}
-
-async function assertPopulationExists(id: string): Promise<void> {
-    const population = await prisma.aquariumPopulation.findUnique({
-        where: { id },
-        select: { id: true },
-    });
-
-    if (!population) {
-        throw new ActionError(EERROR_MESSAGE.POPULATION_NOT_FOUND);
-    }
 }
 
 export async function getPopulations(): Promise<IAquariumPopulationDetails[]> {
@@ -177,7 +184,10 @@ export async function createPopulation(
     return runAction(async () => {
         const data = await validatePopulationDto(populationDto);
 
-        await prisma.aquariumPopulation.create({ data });
+        await prisma.$transaction(async (transaction) => {
+            await transaction.aquariumPopulation.create({ data });
+            await recalculateAquariumNetVolume(transaction, data.aquariumId);
+        });
 
         revalidatePopulationPages();
     });
@@ -189,10 +199,42 @@ export async function updatePopulation(
 ): Promise<ActionResult> {
     await requireRole(...DATA_ADMIN_ROLES);
     return runAction(async () => {
-        await assertPopulationExists(id);
-        const data = await validatePopulationDto(populationDto);
+        const existing = await prisma.aquariumPopulation.findUnique({
+            where: { id },
+            select: { aquariumId: true, speciesId: true },
+        });
+        if (!existing) {
+            throw new ActionError(EERROR_MESSAGE.POPULATION_NOT_FOUND);
+        }
+        const staysInSameAquariumWithSameSpecies =
+            existing.aquariumId === populationDto.aquariumId &&
+            existing.speciesId === populationDto.speciesId;
+        const data = await validatePopulationDto(
+            populationDto,
+            staysInSameAquariumWithSameSpecies
+        );
 
-        await prisma.aquariumPopulation.update({ where: { id }, data });
+        await prisma.$transaction(async (transaction) => {
+            await transaction.aquariumPopulation.update({
+                where: { id },
+                data,
+            });
+            const aquariumOrSpeciesChanged =
+                data.aquariumId !== existing.aquariumId ||
+                data.speciesId !== existing.speciesId;
+            if (aquariumOrSpeciesChanged) {
+                await recalculateAquariumNetVolume(
+                    transaction,
+                    existing.aquariumId
+                );
+            }
+            if (data.aquariumId !== existing.aquariumId) {
+                await recalculateAquariumNetVolume(
+                    transaction,
+                    data.aquariumId
+                );
+            }
+        });
 
         revalidatePopulationPages();
     });
@@ -201,9 +243,21 @@ export async function updatePopulation(
 export async function deletePopulation(id: string): Promise<ActionResult> {
     await requireRole(...DATA_ADMIN_ROLES);
     return runAction(async () => {
-        await assertPopulationExists(id);
+        await prisma.$transaction(async (transaction) => {
+            const existing = await transaction.aquariumPopulation.findUnique({
+                where: { id },
+                select: { aquariumId: true },
+            });
+            if (!existing) {
+                throw new ActionError(EERROR_MESSAGE.POPULATION_NOT_FOUND);
+            }
 
-        await prisma.aquariumPopulation.delete({ where: { id } });
+            await transaction.aquariumPopulation.delete({ where: { id } });
+            await recalculateAquariumNetVolume(
+                transaction,
+                existing.aquariumId
+            );
+        });
 
         revalidatePopulationPages();
     });

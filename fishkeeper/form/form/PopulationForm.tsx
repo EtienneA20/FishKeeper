@@ -2,6 +2,7 @@
 
 import {
     Autocomplete,
+    Alert,
     Box,
     Button,
     CircularProgress,
@@ -57,9 +58,12 @@ const formatAquariumCount = (count: number): string =>
     count === 0 ? 'Obligatoire' : 'Aquarium sélectionné';
 
 function formatSpeciesOption(option: ISpeciesOption): string {
-    return option.scientificName
+    const name = option.scientificName
         ? `${option.name} (${option.scientificName})`
         : option.name;
+    return option.minVolume === null
+        ? `${name} — volume minimal à renseigner`
+        : `${name} — minimum ${option.minVolume} L`;
 }
 
 export default function PopulationForm({
@@ -95,6 +99,9 @@ export default function PopulationForm({
     const [speciesSearch, setSpeciesSearch] = useState('');
     const [speciesOptions, setSpeciesOptions] = useState<ISpeciesOption[]>([]);
     const [isSearching, setIsSearching] = useState(false);
+    const [speciesSearchError, setSpeciesSearchError] = useState<string | null>(
+        null
+    );
 
     useEffect(() => {
         let isActive = true;
@@ -102,9 +109,19 @@ export default function PopulationForm({
             setIsSearching(true);
             try {
                 const options = await searchSpeciesOptions(speciesSearch);
-                if (isActive) setSpeciesOptions(options);
-            } catch {
-                if (isActive) setSpeciesOptions([]);
+                if (isActive) {
+                    setSpeciesOptions(options);
+                    setSpeciesSearchError(null);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setSpeciesOptions([]);
+                    setSpeciesSearchError(
+                        error instanceof Error
+                            ? error.message
+                            : 'Impossible de rechercher les espèces.'
+                    );
+                }
             } finally {
                 if (isActive) setIsSearching(false);
             }
@@ -184,6 +201,17 @@ export default function PopulationForm({
                         />
                     )}
                 />
+                {selectedSpecies?.minVolume === null && (
+                    <Alert severity="warning">
+                        Le volume minimal de cette espèce n&apos;est pas
+                        renseigné. Ouvrez sa fiche dans la gestion des espèces
+                        et remplissez le champ « Volume minimal » avant de
+                        l&apos;ajouter à un aquarium.
+                    </Alert>
+                )}
+                {speciesSearchError && (
+                    <Alert severity="error">{speciesSearchError}</Alert>
+                )}
                 <TextField
                     label="Nom"
                     {...register('name')}

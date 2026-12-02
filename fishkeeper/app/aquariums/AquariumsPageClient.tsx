@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import AddIcon from '@mui/icons-material/Add';
 import SetMealTwoToneIcon from '@mui/icons-material/SetMealTwoTone';
 import { Box, Grid, Stack, Typography } from '@mui/material';
@@ -23,6 +24,7 @@ interface AquariumsPageClientProps {
 export default function AquariumsPageClient({
     aquariums,
 }: AquariumsPageClientProps): React.JSX.Element {
+    const router = useRouter();
     const { refreshAquariums } = useAquariumSelection();
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -32,6 +34,7 @@ export default function AquariumsPageClient({
         try {
             unwrapActionResult(await createAquarium(values));
             await refreshAquariums();
+            router.refresh();
         } finally {
             setIsSaving(false);
         }

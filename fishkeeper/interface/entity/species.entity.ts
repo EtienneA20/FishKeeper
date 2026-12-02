@@ -29,7 +29,10 @@ export interface ISpeciesDetails extends ISpecies {
     populationCount: number;
 }
 
-export type ISpeciesOption = Pick<ISpecies, 'id' | 'name' | 'scientificName'>;
+export type ISpeciesOption = Pick<
+    ISpecies,
+    'id' | 'name' | 'scientificName' | 'minVolume'
+>;
 
 /** Champs sur lesquels la liste des espèces peut être triée côté serveur. */
 export const SPECIES_SORT_FIELDS = [

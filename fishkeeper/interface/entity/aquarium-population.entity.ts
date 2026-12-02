@@ -18,5 +18,10 @@ export interface IPopulationAquariumOption {
 
 export interface IAquariumPopulationDetails extends IAquariumPopulation {
     aquarium: IPopulationAquariumOption;
-    species: { id: string; name: string; scientificName: string | null };
+    species: {
+        id: string;
+        name: string;
+        scientificName: string | null;
+        minVolume: number | null;
+    };
 }

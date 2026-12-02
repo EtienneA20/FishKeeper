@@ -23,6 +23,11 @@ export const POPULATION_LIMITS = {
     weight: { min: 0, max: 100_000, decimals: 1 }, // g
 } as const satisfies Record<string, NumberLimit>;
 
+export const AQUARIUM_LIMITS = {
+    dimension: { min: 1, max: 1_000, decimals: 1 },
+    grossVolume: { min: 1, max: 200_000, decimals: 1 },
+} as const satisfies Record<string, NumberLimit>;
+
 export const TEXT_LIMITS = {
     name: 120,
     scientificName: 150,

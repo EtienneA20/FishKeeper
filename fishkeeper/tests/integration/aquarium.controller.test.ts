@@ -16,7 +16,12 @@ vi.mock('next-auth', () => ({ getServerSession: mocks.getServerSession }));
 vi.mock('@/auth', () => ({ authOptions: {} }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { createAquarium, getMyAquariums } from '@/actions/aquarium.controller';
+import {
+    createAquarium,
+    deleteAquarium,
+    getMyAquariums,
+    updateAquarium,
+} from '@/actions/aquarium.controller';
 
 const NOT_AUTHENTICATED =
     'Vous devez être connecté pour effectuer cette action.';
@@ -31,7 +36,6 @@ function aquariumForm(overrides: Partial<IAquariumDto> = {}): IAquariumDto {
     return {
         name: 'Bac salon',
         grossVolume: 120,
-        netVolume: 100,
         waterType: EWaterType.FRESH_SOFT,
         ...overrides,
     };
@@ -75,6 +79,9 @@ describe('createAquarium', () => {
                 name: '  Nouveau bac  ',
                 biotope: ' ',
                 imageURL: 'https://example.test/aquarium.jpg',
+                length: 120,
+                width: 40,
+                height: 50,
             })
         );
 
@@ -86,10 +93,65 @@ describe('createAquarium', () => {
         ).resolves.toMatchObject({
             name: 'Nouveau bac',
             grossVolume: 120,
-            netVolume: 100,
+            netVolume: 120,
             waterType: EWaterType.FRESH_SOFT,
             biotope: null,
             imageURL: 'https://example.test/aquarium.jpg',
+            dimension: '{"length":120,"width":40,"height":50}',
+        });
+    });
+
+    describe('updateAquarium and deleteAquarium', () => {
+        it('updates only the owner aquarium and recalculates net volume', async () => {
+            const aquarium = await createTestAquarium(user.id, {
+                netVolume: 100,
+            });
+
+            expect(
+                await updateAquarium(
+                    aquarium.id,
+                    aquariumForm({
+                        name: 'Bac modifié',
+                        grossVolume: 90,
+                        length: 90,
+                        width: 30,
+                        height: 40,
+                    })
+                )
+            ).toEqual({ ok: true });
+
+            await expect(
+                prisma.aquarium.findUniqueOrThrow({
+                    where: { id: aquarium.id },
+                })
+            ).resolves.toMatchObject({
+                name: 'Bac modifié',
+                grossVolume: 90,
+                netVolume: 90,
+                dimension: '{"length":90,"width":30,"height":40}',
+            });
+
+            const otherAquarium = await createTestAquarium(otherUser.id);
+            await expect(
+                updateAquarium(otherAquarium.id, aquariumForm())
+            ).resolves.toEqual({
+                ok: false,
+                error: EERROR_MESSAGE.AQUARIUM_NOT_FOUND,
+            });
+        });
+
+        it('deletes only an aquarium belonging to the signed-in user', async () => {
+            const ownedAquarium = await createTestAquarium(user.id);
+            const otherAquarium = await createTestAquarium(otherUser.id);
+
+            await expect(deleteAquarium(ownedAquarium.id)).resolves.toEqual({
+                ok: true,
+            });
+            await expect(deleteAquarium(otherAquarium.id)).resolves.toEqual({
+                ok: false,
+                error: EERROR_MESSAGE.AQUARIUM_NOT_FOUND,
+            });
+            expect(await prisma.aquarium.count()).toBe(1);
         });
     });
 
@@ -106,14 +168,12 @@ describe('createAquarium', () => {
         );
     });
 
-    it('rejects invalid volumes and leaves the database unchanged', async () => {
-        const result = await createAquarium(
-            aquariumForm({ grossVolume: 100, netVolume: 120 })
-        );
+    it('requires all dimensions together and leaves the database unchanged', async () => {
+        const result = await createAquarium(aquariumForm({ length: 120 }));
 
         expect(result).toEqual({
             ok: false,
-            error: EERROR_MESSAGE.AQUARIUM_VOLUMES_INVALID,
+            error: EERROR_MESSAGE.AQUARIUM_DIMENSIONS_INCOMPLETE,
         });
         expect(await prisma.aquarium.count()).toBe(0);
     });

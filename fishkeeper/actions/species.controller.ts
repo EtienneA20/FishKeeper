@@ -18,6 +18,7 @@ import { ActionError, runAction, type ActionResult } from '@/lib/action-result';
 import { requireRole } from '@/lib/auth-guard';
 import prisma from '@/lib/db';
 import { assertValidDto, emptyToUndefined } from '@/lib/validate-dto';
+import { recalculateAquariumNetVolume } from '@/lib/aquarium-volume';
 
 const MAX_PAGE_SIZE = 100;
 const OPTIONS_LIMIT = 20;
@@ -81,6 +82,7 @@ function revalidateSpeciesPages(): void {
     revalidatePath('/data/categorie');
     revalidatePath('/data/individu');
     revalidatePath('/data');
+    revalidatePath('/aquariums');
 }
 
 function toSpeciesDetails({ _count, ...row }: SpeciesRow): ISpeciesDetails {
@@ -222,7 +224,7 @@ export async function searchSpeciesOptions(
     await requireRole(...DATA_ADMIN_ROLES);
     return prisma.species.findMany({
         where: searchWhere(search),
-        select: { id: true, name: true, scientificName: true },
+        select: { id: true, name: true, scientificName: true, minVolume: true },
         orderBy: { name: 'asc' },
         take: OPTIONS_LIMIT,
     });
@@ -255,14 +257,35 @@ export async function updateSpecies(
         await assertSpeciesExists(id);
         const { categoryIds, ...data } = await validateSpeciesDto(speciesDto);
 
-        await prisma.species.update({
-            where: { id },
-            data: {
-                ...data,
-                categories: {
-                    set: categoryIds.map((categoryId) => ({ id: categoryId })),
+        const linkedAquariums = await prisma.aquariumPopulation.findMany({
+            where: { speciesId: id },
+            select: { aquariumId: true },
+        });
+        if (linkedAquariums.length > 0 && data.minVolume === null) {
+            throw new ActionError(
+                EERROR_MESSAGE.AQUARIUM_SPECIES_MIN_VOLUME_REQUIRED
+            );
+        }
+
+        await prisma.$transaction(async (transaction) => {
+            await transaction.species.update({
+                where: { id },
+                data: {
+                    ...data,
+                    categories: {
+                        set: categoryIds.map((categoryId) => ({
+                            id: categoryId,
+                        })),
+                    },
                 },
-            },
+            });
+
+            const aquariumIds = [
+                ...new Set(linkedAquariums.map(({ aquariumId }) => aquariumId)),
+            ];
+            for (const aquariumId of aquariumIds) {
+                await recalculateAquariumNetVolume(transaction, aquariumId);
+            }
         });
 
         revalidateSpeciesPages();
