@@ -9,6 +9,20 @@ export interface IAquarium {
     biotope: string | null;
     startedAt: Date | null;
     dimension: string | null;
+    imageURL: string | null;
     createdAt: Date;
     ownerId: string;
 }
+
+export type IAquariumSummary = Pick<
+    IAquarium,
+    | 'id'
+    | 'name'
+    | 'grossVolume'
+    | 'netVolume'
+    | 'waterType'
+    | 'biotope'
+    | 'startedAt'
+    | 'dimension'
+    | 'imageURL'
+>;

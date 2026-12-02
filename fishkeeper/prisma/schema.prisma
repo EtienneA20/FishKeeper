@@ -40,6 +40,7 @@ model Aquarium {
   startedAt   DateTime? // date de mise en eau
   dimension   String?   // JSON stocké en string sous SQLite
   createdAt   DateTime  @default(now())
+  imageURL    String?
 
   owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   ownerId String
