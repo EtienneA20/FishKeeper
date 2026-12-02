@@ -31,28 +31,27 @@ import {
 
 const SEARCH_DELAY_MS = 300;
 
+/** Le propriétaire n'est affiché que s'il est fourni (gestion des données). */
+export type AquariumFormOption = Pick<IPopulationAquariumOption, 'id' | 'name'> &
+    Partial<Pick<IPopulationAquariumOption, 'ownerName'>>;
+
 interface PopulationFormProps {
     initialValues?: Partial<PopulationFormValues>;
     /** Espèce déjà sélectionnée (modification), affichée sans attendre une recherche. */
     initialSpecies?: ISpeciesOption | null;
-    aquariumOptions: IPopulationAquariumOption[];
+    aquariumOptions: AquariumFormOption[];
     isLoading?: boolean;
     onSubmit: (values: PopulationFormValues) => void | Promise<void>;
     onCancel: () => void;
     submitLabel?: string;
+    /** Remplace les boutons par défaut (doit contenir un bouton `submit`). */
+    actionsSlot?: React.ReactNode;
 }
 
-export function formatAquariumOption(
-    option: IPopulationAquariumOption
-): string {
-    return `${option.name} — ${option.ownerName}`;
-}
-
-const getAquariumId = (option: IPopulationAquariumOption): string => option.id;
-const getAquariumName = (option: IPopulationAquariumOption): string =>
-    option.name;
-const getAquariumOwner = (option: IPopulationAquariumOption): string =>
-    `Propriétaire : ${option.ownerName}`;
+const getAquariumId = (option: AquariumFormOption): string => option.id;
+const getAquariumName = (option: AquariumFormOption): string => option.name;
+const getAquariumOwner = (option: AquariumFormOption): string | null =>
+    option.ownerName ? `Propriétaire : ${option.ownerName}` : null;
 const formatAquariumCount = (count: number): string =>
     count === 0 ? 'Obligatoire' : 'Aquarium sélectionné';
 
@@ -70,6 +69,7 @@ export default function PopulationForm({
     onSubmit,
     onCancel,
     submitLabel = 'Enregistrer',
+    actionsSlot,
 }: PopulationFormProps): React.JSX.Element {
     const {
         register,
@@ -88,6 +88,8 @@ export default function PopulationForm({
             speciesId: initialValues?.speciesId ?? '',
         },
     });
+
+    const hasOwners = aquariumOptions.some((option) => option.ownerName);
 
     // Recherche des espèces côté serveur : la base en contient trop pour tout charger.
     const [selectedSpecies, setSelectedSpecies] =
@@ -139,7 +141,11 @@ export default function PopulationForm({
                     emptyValue=""
                     label="Aquarium"
                     dialogTitle="Choisir un aquarium"
-                    placeholder="Rechercher par nom ou propriétaire…"
+                    placeholder={
+                        hasOwners
+                            ? 'Rechercher par nom ou propriétaire…'
+                            : 'Rechercher par nom…'
+                    }
                     noOptionsText="Aucun aquarium ne correspond à votre recherche"
                     emptyText="Aucun aquarium sélectionné"
                     formatSelectionCount={formatAquariumCount}
@@ -261,26 +267,28 @@ export default function PopulationForm({
                     disabled={isLoading}
                 />
 
-                <Stack direction="row" spacing={1}>
-                    <Button
-                        type="button"
-                        onClick={onCancel}
-                        disabled={isLoading}
-                    >
-                        Annuler
-                    </Button>
-                    <Button
-                        type="submit"
-                        variant="contained"
-                        disabled={isLoading}
-                    >
-                        {isLoading ? (
-                            <CircularProgress size={20} />
-                        ) : (
-                            submitLabel
-                        )}
-                    </Button>
-                </Stack>
+                {actionsSlot ?? (
+                    <Stack direction="row" spacing={1}>
+                        <Button
+                            type="button"
+                            onClick={onCancel}
+                            disabled={isLoading}
+                        >
+                            Annuler
+                        </Button>
+                        <Button
+                            type="submit"
+                            variant="contained"
+                            disabled={isLoading}
+                        >
+                            {isLoading ? (
+                                <CircularProgress size={20} />
+                            ) : (
+                                submitLabel
+                            )}
+                        </Button>
+                    </Stack>
+                )}
             </Stack>
         </Box>
     );

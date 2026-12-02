@@ -4,6 +4,7 @@ import { Alert, Dialog, DialogContent, DialogTitle } from '@mui/material';
 import { useState } from 'react';
 
 import type {
+    IAquariumPopulation,
     IAquariumPopulationDetails,
     IPopulationAquariumOption,
 } from '@/interface/entity/aquarium-population.entity';
@@ -23,7 +24,7 @@ interface PopulationFormDialogProps {
     ) => void | Promise<void>;
 }
 
-function toFormValues(data: IAquariumPopulationDetails): PopulationFormValues {
+export function toFormValues(data: IAquariumPopulation): PopulationFormValues {
     return {
         name: data.name ?? '',
         introducedAt: toCalendarDateInput(data.introducedAt),

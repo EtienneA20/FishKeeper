@@ -83,7 +83,6 @@ describe('access control', () => {
     const actions = [
         ['getSpecies', () => getSpecies({ page: 0, pageSize: 10 })],
         ['getSpeciesById', () => getSpeciesById(guppy.id)],
-        ['searchSpeciesOptions', () => searchSpeciesOptions('')],
         ['createSpecies', () => createSpecies(speciesForm())],
         ['updateSpecies', () => updateSpecies(guppy.id, speciesForm())],
         ['deleteSpecies', () => deleteSpecies(guppy.id)],
@@ -164,6 +163,18 @@ describe('getSpecies', () => {
 
     it('returns null for an unknown id', async () => {
         await expect(getSpeciesById(UNKNOWN_ID)).resolves.toBeNull();
+    });
+
+    it('lets any signed-in user search the options, but not a visitor', async () => {
+        signInAs(user);
+        await expect(searchSpeciesOptions('guppy')).resolves.toEqual([
+            expect.objectContaining({ name: 'Guppy' }),
+        ]);
+
+        signInAs(null);
+        await expect(searchSpeciesOptions('guppy')).rejects.toThrow(
+            NOT_AUTHENTICATED
+        );
     });
 
     it('limits the options returned to a selector', async () => {
