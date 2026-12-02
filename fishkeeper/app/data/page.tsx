@@ -4,8 +4,7 @@ import {
   FishSymbol,
   FlaskConical,
   Package,
-  Users,
-  Waves,
+  Users
 } from 'lucide-react';
 import { Box, Card, CardContent, Chip, Grid, Typography } from '@mui/material';
 import prisma from '../../lib/db';
