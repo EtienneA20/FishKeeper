@@ -1,3 +1,6 @@
+import type { ICompatibility } from '@/lib/compatibility';
+import type { ISpecies, ISpeciesDetails } from './species.entity';
+
 export interface IAquariumPopulation {
     id: string;
     name: string | null;
@@ -24,4 +27,14 @@ export interface IAquariumPopulationDetails extends IAquariumPopulation {
         scientificName: string | null;
         minVolume: number | null;
     };
+}
+
+/** Individu de l'utilisateur connecté (page Faune et flore). */
+export interface IMyPopulation extends IAquariumPopulation {
+    species: Pick<
+        ISpecies,
+        'id' | 'name' | 'scientificName' | 'imageURL' | 'aggressiveness'
+    > &
+        Pick<ISpeciesDetails, 'categories'>;
+    compatibility: ICompatibility;
 }

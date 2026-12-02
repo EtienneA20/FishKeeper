@@ -2,16 +2,19 @@
 
 import { revalidatePath } from 'next/cache';
 
+import type { EAggressiveness } from '@/constants/enum/aggressiveness.enum';
 import { EERROR_MESSAGE } from '@/constants/enum/error-message.enum';
 import { DATA_ADMIN_ROLES } from '@/constants/enum/role.enum';
 import { POPULATION_MIN_DATE } from '@/constants/form-limits';
 import { IAquariumPopulationDto } from '@/interface/dto/aquarium-population.dto';
 import type {
     IAquariumPopulationDetails,
+    IMyPopulation,
     IPopulationAquariumOption,
 } from '@/interface/entity/aquarium-population.entity';
 import { ActionError, runAction, type ActionResult } from '@/lib/action-result';
 import { requireRole } from '@/lib/auth-guard';
+import { checkCompatibility } from '@/lib/compatibility';
 import prisma from '@/lib/db';
 import { assertValidDto, emptyToUndefined } from '@/lib/validate-dto';
 import { recalculateAquariumNetVolume } from '@/lib/aquarium-volume';
@@ -63,6 +66,7 @@ function revalidatePopulationPages(): void {
     revalidatePath('/data/espece');
     revalidatePath('/data');
     revalidatePath('/aquariums');
+    revalidatePath('/faune');
 }
 
 function toPopulationDetails({
@@ -79,9 +83,11 @@ function toPopulationDetails({
     };
 }
 
+/** Avec `ownerId`, l'aquarium doit en plus appartenir à cet utilisateur. */
 async function validatePopulationDto(
     populationDto: IAquariumPopulationDto,
     allowExistingSpeciesWithoutMinimumVolume = false
+    ownerId?: string
 ): Promise<PopulationData> {
     const dto = Object.assign(new IAquariumPopulationDto(), populationDto);
     dto.name = emptyToUndefined(dto.name);
@@ -105,8 +111,8 @@ async function validatePopulationDto(
     }
 
     const [aquarium, species] = await Promise.all([
-        prisma.aquarium.findUnique({
-            where: { id: dto.aquariumId },
+        prisma.aquarium.findFirst({
+            where: { id: dto.aquariumId, ownerId },
             select: { id: true },
         }),
         prisma.species.findUnique({
@@ -258,6 +264,120 @@ export async function deletePopulation(id: string): Promise<ActionResult> {
                 existing.aquariumId
             );
         });
+
+        revalidatePopulationPages();
+    });
+}
+
+// ------------------------------------------------------------
+// Page Faune et flore : chacun gère les individus de ses propres aquariums.
+// ------------------------------------------------------------
+
+async function assertOwnedPopulation(
+    id: string,
+    ownerId: string
+): Promise<void> {
+    const population = await prisma.aquariumPopulation.findFirst({
+        where: { id, aquarium: { ownerId } },
+        select: { id: true },
+    });
+
+    if (!population) {
+        throw new ActionError(EERROR_MESSAGE.POPULATION_NOT_FOUND);
+    }
+}
+
+export async function getMyPopulations(): Promise<IMyPopulation[]> {
+    const session = await requireRole();
+    const populations = await prisma.aquariumPopulation.findMany({
+        where: { aquarium: { ownerId: session.user.id } },
+        include: {
+            species: {
+                include: {
+                    categories: {
+                        select: { id: true, name: true },
+                        orderBy: { name: 'asc' },
+                    },
+                },
+            },
+            aquarium: {
+                select: {
+                    waterType: true,
+                    grossVolume: true,
+                    measurements: {
+                        select: {
+                            temperature: true,
+                            ph: true,
+                            gh: true,
+                            kh: true,
+                        },
+                        orderBy: [{ measuredAt: 'desc' }, { id: 'desc' }],
+                        take: 1,
+                    },
+                },
+            },
+        },
+        orderBy: [{ species: { name: 'asc' } }, { introducedAt: 'asc' }],
+    });
+
+    return populations.map(({ aquarium, species, ...population }) => ({
+        ...population,
+        species: {
+            id: species.id,
+            name: species.name,
+            scientificName: species.scientificName,
+            imageURL: species.imageURL,
+            aggressiveness: species.aggressiveness as EAggressiveness | null,
+            categories: species.categories,
+        },
+        compatibility: checkCompatibility(species, {
+            waterType: aquarium.waterType,
+            grossVolume: aquarium.grossVolume,
+            measurement: aquarium.measurements[0] ?? null,
+        }),
+    }));
+}
+
+export async function createMyPopulation(
+    populationDto: IAquariumPopulationDto
+): Promise<ActionResult> {
+    const session = await requireRole();
+    return runAction(async () => {
+        const data = await validatePopulationDto(
+            populationDto,
+            session.user.id
+        );
+
+        await prisma.aquariumPopulation.create({ data });
+
+        revalidatePopulationPages();
+    });
+}
+
+export async function updateMyPopulation(
+    id: string,
+    populationDto: IAquariumPopulationDto
+): Promise<ActionResult> {
+    const session = await requireRole();
+    return runAction(async () => {
+        await assertOwnedPopulation(id, session.user.id);
+        const data = await validatePopulationDto(
+            populationDto,
+            session.user.id
+        );
+
+        await prisma.aquariumPopulation.update({ where: { id }, data });
+
+        revalidatePopulationPages();
+    });
+}
+
+export async function deleteMyPopulation(id: string): Promise<ActionResult> {
+    const session = await requireRole();
+    return runAction(async () => {
+        await assertOwnedPopulation(id, session.user.id);
+
+        await prisma.aquariumPopulation.delete({ where: { id } });
 
         revalidatePopulationPages();
     });
