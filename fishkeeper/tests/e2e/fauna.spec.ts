@@ -68,8 +68,20 @@ test('a USER searches a species, then adds, edits and deletes an individual', as
     await expect(
         addDialog.getByText('Bac de User', { exact: true })
     ).toBeVisible();
-    await addDialog.getByLabel('Espèce').fill('innesi');
-    await page.getByRole('option', { name: /Néon bleu/ }).click();
+    await addDialog.getByRole('button', { name: 'Choisir : Espèce' }).click();
+    const speciesPicker = page.getByRole('dialog', {
+        name: 'Choisir une espèce',
+    });
+    // Without typing anything, every species is listed with their total.
+    await expect(speciesPicker.getByText('2 espèces')).toBeVisible();
+    await expect(
+        speciesPicker.getByRole('button', { name: /^Guppy/ })
+    ).toBeVisible();
+    await speciesPicker
+        .getByPlaceholder('Rechercher par nom ou nom scientifique…')
+        .fill('innesi');
+    await speciesPicker.getByRole('button', { name: /^Néon bleu/ }).click();
+    await expect(speciesPicker).toBeHidden();
     await addDialog.getByLabel('Nom', { exact: true }).fill('Bubulle');
     await addDialog.getByLabel('Taille (cm)').fill('3,5');
     await addDialog.getByRole('button', { name: 'Ajouter' }).click();
@@ -84,11 +96,14 @@ test('a USER searches a species, then adds, edits and deletes an individual', as
     const editDialog = page.getByRole('dialog', {
         name: 'Modifier un individu',
     });
-    await expect(editDialog.getByLabel('Espèce')).toHaveValue(/Néon bleu/);
+    await expect(
+        editDialog.getByText('Néon bleu', { exact: true })
+    ).toBeVisible();
     await expect(editDialog.getByLabel('Taille (cm)')).toHaveValue('3,5');
     await editDialog.getByLabel('Nom', { exact: true }).fill('Splash');
-    // The aquarium picker also has a « Modifier » button: target the submit one.
-    await editDialog.locator('button[type="submit"]').click();
+    await editDialog
+        .getByRole('button', { name: 'Modifier', exact: true })
+        .click();
     await expect(editDialog).toBeHidden();
     await expect(individual(page, 'Splash')).toBeVisible();
     await expect(individual(page, 'Bubulle')).toHaveCount(0);

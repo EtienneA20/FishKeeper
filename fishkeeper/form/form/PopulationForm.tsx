@@ -1,7 +1,6 @@
 'use client';
 
 import {
-    Autocomplete,
     Box,
     Button,
     CircularProgress,
@@ -10,8 +9,8 @@ import {
     TextField,
 } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { searchSpeciesOptions } from '@/actions/species.controller';
 import { FormAutocomplete } from '@/components/form/FormAutocomplete';
@@ -55,11 +54,14 @@ const getAquariumOwner = (option: AquariumFormOption): string | null =>
 const formatAquariumCount = (count: number): string =>
     count === 0 ? 'Obligatoire' : 'Aquarium sélectionné';
 
-function formatSpeciesOption(option: ISpeciesOption): string {
-    return option.scientificName
-        ? `${option.name} (${option.scientificName})`
-        : option.name;
-}
+const getSpeciesId = (option: ISpeciesOption): string => option.id;
+const getSpeciesName = (option: ISpeciesOption): string => option.name;
+const getSpeciesScientificName = (option: ISpeciesOption): string | null =>
+    option.scientificName;
+const formatSpeciesCount = (count: number): string =>
+    count === 0 ? 'Obligatoire' : 'Espèce sélectionnée';
+const formatSpeciesResultCount = (count: number): string =>
+    `${count.toLocaleString('fr-FR')} espèce${count > 1 ? 's' : ''}`;
 
 export default function PopulationForm({
     initialValues,
@@ -92,33 +94,70 @@ export default function PopulationForm({
     const hasOwners = aquariumOptions.some((option) => option.ownerName);
 
     // Recherche des espèces côté serveur : la base en contient trop pour tout charger.
-    const [selectedSpecies, setSelectedSpecies] =
-        useState<ISpeciesOption | null>(initialSpecies);
+    // Les espèces déjà rencontrées sont gardées pour afficher le nom de l'espèce choisie.
+    const [knownSpecies, setKnownSpecies] = useState(
+        () =>
+            new Map(
+                initialSpecies ? [[initialSpecies.id, initialSpecies]] : []
+            )
+    );
     const [speciesSearch, setSpeciesSearch] = useState('');
     const [speciesOptions, setSpeciesOptions] = useState<ISpeciesOption[]>([]);
+    const [speciesTotal, setSpeciesTotal] = useState(0);
+    // Recherche des résultats affichés : la suite de la liste doit la reprendre.
+    const [loadedSearch, setLoadedSearch] = useState('');
     const [isSearching, setIsSearching] = useState(false);
+    // Seule la dernière requête est prise en compte, même si une plus ancienne répond après.
+    const lastRequest = useRef(0);
 
-    useEffect(() => {
-        let isActive = true;
-        const timeout = setTimeout(async () => {
+    const loadSpecies = useCallback(
+        async (search: string, offset: number): Promise<void> => {
+            const request = ++lastRequest.current;
             setIsSearching(true);
             try {
-                const options = await searchSpeciesOptions(speciesSearch);
-                if (isActive) setSpeciesOptions(options);
+                const page = await searchSpeciesOptions(search, offset);
+                if (request !== lastRequest.current) return;
+                setSpeciesOptions((current) =>
+                    offset === 0
+                        ? page.options
+                        : [
+                              ...current,
+                              ...page.options.filter(
+                                  (option) =>
+                                      !current.some(({ id }) => id === option.id)
+                              ),
+                          ]
+                );
+                setSpeciesTotal(page.total);
+                setLoadedSearch(search);
+                setKnownSpecies((current) => {
+                    const next = new Map(current);
+                    for (const option of page.options) next.set(option.id, option);
+                    return next;
+                });
             } catch {
-                if (isActive) setSpeciesOptions([]);
+                if (request === lastRequest.current && offset === 0) {
+                    setSpeciesOptions([]);
+                    setSpeciesTotal(0);
+                }
             } finally {
-                if (isActive) setIsSearching(false);
+                if (request === lastRequest.current) setIsSearching(false);
             }
-        }, SEARCH_DELAY_MS);
+        },
+        []
+    );
 
-        return () => {
-            isActive = false;
-            clearTimeout(timeout);
-        };
-    }, [speciesSearch]);
+    useEffect(() => {
+        const timeout = setTimeout(
+            () => void loadSpecies(speciesSearch, 0),
+            SEARCH_DELAY_MS
+        );
+        return () => clearTimeout(timeout);
+    }, [speciesSearch, loadSpecies]);
 
-    // L'option sélectionnée doit rester dans la liste pour qu'Autocomplete l'affiche.
+    // L'espèce choisie doit rester dans la liste pour que FormAutocomplete l'affiche.
+    const speciesId = useWatch({ control, name: 'speciesId' });
+    const selectedSpecies = knownSpecies.get(speciesId);
     const displayedSpeciesOptions = useMemo(
         () =>
             selectedSpecies &&
@@ -151,44 +190,29 @@ export default function PopulationForm({
                     formatSelectionCount={formatAquariumCount}
                     disabled={isLoading}
                 />
-                <Controller
+                <FormAutocomplete
                     name="speciesId"
                     control={control}
-                    render={({ field }) => (
-                        <Autocomplete
-                            options={displayedSpeciesOptions}
-                            value={selectedSpecies}
-                            onChange={(_event, selected) => {
-                                setSelectedSpecies(selected);
-                                field.onChange(selected?.id ?? '');
-                            }}
-                            onInputChange={(_event, value, reason) => {
-                                if (reason === 'input' || reason === 'clear')
-                                    setSpeciesSearch(value);
-                            }}
-                            // Le filtrage est fait par le serveur.
-                            filterOptions={(options) => options}
-                            getOptionLabel={formatSpeciesOption}
-                            isOptionEqualToValue={(option, value) =>
-                                option.id === value.id
-                            }
-                            loading={isSearching}
-                            loadingText="Recherche..."
-                            disabled={isLoading}
-                            noOptionsText="Aucune espèce trouvée"
-                            renderInput={(params) => (
-                                <TextField
-                                    {...params}
-                                    label="Espèce"
-                                    error={Boolean(errors.speciesId)}
-                                    helperText={
-                                        errors.speciesId?.message ??
-                                        'Tapez un nom ou un nom scientifique pour rechercher.'
-                                    }
-                                />
-                            )}
-                        />
-                    )}
+                    options={displayedSpeciesOptions}
+                    getOptionValue={getSpeciesId}
+                    getOptionLabel={getSpeciesName}
+                    getOptionDescription={getSpeciesScientificName}
+                    onSearchChange={setSpeciesSearch}
+                    loading={isSearching}
+                    totalCount={speciesTotal}
+                    formatResultCount={formatSpeciesResultCount}
+                    hasMore={speciesOptions.length < speciesTotal}
+                    onLoadMore={() =>
+                        void loadSpecies(loadedSearch, speciesOptions.length)
+                    }
+                    emptyValue=""
+                    label="Espèce"
+                    dialogTitle="Choisir une espèce"
+                    placeholder="Rechercher par nom ou nom scientifique…"
+                    noOptionsText="Aucune espèce ne correspond à votre recherche"
+                    emptyText="Aucune espèce sélectionnée"
+                    formatSelectionCount={formatSpeciesCount}
+                    disabled={isLoading}
                 />
                 <TextField
                     label="Nom"

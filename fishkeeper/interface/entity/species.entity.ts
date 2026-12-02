@@ -31,6 +31,12 @@ export interface ISpeciesDetails extends ISpecies {
 
 export type ISpeciesOption = Pick<ISpecies, 'id' | 'name' | 'scientificName'>;
 
+/** Une page de résultats du sélecteur d'espèces, et le nombre total de résultats. */
+export interface ISpeciesOptionsPage {
+    options: ISpeciesOption[];
+    total: number;
+}
+
 /** Champs sur lesquels la liste des espèces peut être triée côté serveur. */
 export const SPECIES_SORT_FIELDS = [
     'name',
