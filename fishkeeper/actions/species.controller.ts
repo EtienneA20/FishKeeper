@@ -83,6 +83,7 @@ function revalidateSpeciesPages(): void {
     revalidatePath('/data/individu');
     revalidatePath('/data');
     revalidatePath('/aquariums');
+    revalidatePath('/faune');
 }
 
 function toSpeciesDetails({ _count, ...row }: SpeciesRow): ISpeciesDetails {
@@ -217,11 +218,14 @@ export async function getSpeciesById(
     return species ? toSpeciesDetails(species) : null;
 }
 
-/** Recherche d'espèces pour les sélecteurs (limitée à quelques résultats). */
+/**
+ * Recherche d'espèces pour les sélecteurs (limitée à quelques résultats).
+ * Ouverte à tout utilisateur connecté : elle sert aussi à la page Faune et flore.
+ */
 export async function searchSpeciesOptions(
     search: string
 ): Promise<ISpeciesOption[]> {
-    await requireRole(...DATA_ADMIN_ROLES);
+    await requireRole();
     return prisma.species.findMany({
         where: searchWhere(search),
         select: { id: true, name: true, scientificName: true, minVolume: true },

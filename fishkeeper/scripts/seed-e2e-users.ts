@@ -12,7 +12,69 @@ const fixtures = [
     { name: 'User', email: 'user@example.test', role: EROLE.USER },
     { name: 'Admin', email: 'admin@example.test', role: EROLE.ADMIN },
     { name: 'Sudo', email: 'sudo@example.test', role: EROLE.SUDO },
+    // Tests run in parallel: this account's individuals are only read, never changed.
+    { name: 'Keeper', email: 'keeper@example.test', role: EROLE.USER },
 ];
+
+/** Data used by tests/e2e/fauna.spec.ts. ADMIN deliberately owns no aquarium. */
+async function seedFauna(prisma: PrismaClient): Promise<void> {
+    const neon = await prisma.species.create({
+        data: {
+            name: 'Néon bleu',
+            scientificName: 'Paracheirodon innesi',
+            waterType: 'FRESH_SOFT',
+            minTemperature: 20,
+            maxTemperature: 26,
+            categories: { create: { name: 'Characidés' } },
+        },
+    });
+
+    // Second species, so that the species filter has something to hide.
+    const guppy = await prisma.species.create({ data: { name: 'Guppy' } });
+
+    // USER has an empty aquarium, to add, edit and delete an individual.
+    await prisma.aquarium.create({
+        data: {
+            name: 'Bac de User',
+            grossVolume: 120,
+            netVolume: 100,
+            owner: { connect: { email: 'user@example.test' } },
+        },
+    });
+
+    // Keeper has two aquariums with the same name; only the first one is too hot.
+    const tanks = [
+        {
+            individuals: [
+                { name: 'Nemo', speciesId: neon.id },
+                { name: 'Marin', speciesId: neon.id },
+            ],
+            temperature: 30,
+            createdAt: '2026-01-01',
+        },
+        {
+            individuals: [
+                { name: 'Dory', speciesId: neon.id },
+                { name: 'Bulle', speciesId: guppy.id },
+            ],
+            temperature: 24,
+            createdAt: '2026-01-02',
+        },
+    ];
+    for (const { individuals, temperature, createdAt } of tanks) {
+        await prisma.aquarium.create({
+            data: {
+                name: 'Salon',
+                grossVolume: 120,
+                netVolume: 100,
+                createdAt: new Date(createdAt),
+                owner: { connect: { email: 'keeper@example.test' } },
+                measurements: { create: { temperature } },
+                species: { create: individuals },
+            },
+        });
+    }
+}
 
 async function main(): Promise<void> {
     const connectionString = process.env.DATABASE_URL;
@@ -42,6 +104,7 @@ async function main(): Promise<void> {
                 data: { ...fixture, password, departement: 'Tests' },
             });
         }
+        await seedFauna(prisma);
     } finally {
         await prisma.$disconnect();
     }
