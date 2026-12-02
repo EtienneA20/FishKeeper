@@ -33,3 +33,6 @@ export const TEXT_LIMITS = {
 
 /** Bornes de la date d'introduction d'un individu. */
 export const POPULATION_MIN_DATE = '1900-01-01';
+
+/** Nombre d'espèces chargées à la fois dans le sélecteur d'espèces. */
+export const SPECIES_OPTIONS_PAGE_SIZE = 50;

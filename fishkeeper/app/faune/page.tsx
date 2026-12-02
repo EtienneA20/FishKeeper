@@ -1,6 +1,5 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import PetsTwoToneIcon from '@mui/icons-material/PetsTwoTone';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { getMyAquariums } from '@/actions/aquarium.controller';
@@ -33,12 +32,9 @@ export default async function FaunaPage(): Promise<React.JSX.Element> {
     return (
         <Box sx={{ m: -3, p: { xs: 2, md: 6 }, boxSizing: 'border-box', height: 'calc(100% + 48px)', overflowY: 'auto', scrollbarGutter: 'stable', backgroundColor: 'page.background' }}>
             <FaunaHeaderCard populations={populations} aquariums={aquariums} />
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: 'card.colorTitle' }}>
-                <PetsTwoToneIcon color="primary" />
-                <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>
-                    Faune & Flore
-                </Typography>
-            </Box>
+            <Typography variant="h6" component="h2" sx={{ mb: 2, color: 'card.colorTitle', fontWeight: 600 }}>
+                Faune & Flore
+            </Typography>
             <Box sx={{ display: 'flex', flexWrap: { xs: 'wrap', md: 'nowrap' }, alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
                 {/* Avec beaucoup d'espèces, les onglets défilent au lieu de déborder. */}
                 <Box sx={{ minWidth: 0, overflowX: 'auto', '& button': { flexShrink: 0 }, '& p': { whiteSpace: 'nowrap' }, '& > div': { width: 'max-content' } }}>

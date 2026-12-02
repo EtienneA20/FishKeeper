@@ -5,22 +5,29 @@ import { revalidatePath } from 'next/cache';
 import { EAggressiveness } from '@/constants/enum/aggressiveness.enum';
 import { EERROR_MESSAGE } from '@/constants/enum/error-message.enum';
 import { DATA_ADMIN_ROLES } from '@/constants/enum/role.enum';
+import { SPECIES_OPTIONS_PAGE_SIZE } from '@/constants/form-limits';
 import { EWaterType } from '@/constants/enum/water-type.enum';
 import { ISpeciesDto } from '@/interface/dto/species.dto';
 import {
     SPECIES_SORT_FIELDS,
     type ISpeciesDetails,
     type ISpeciesOption,
+    type ISpeciesOptionsPage,
     type ISpeciesPage,
     type ISpeciesQuery,
 } from '@/interface/entity/species.entity';
 import { ActionError, runAction, type ActionResult } from '@/lib/action-result';
 import { requireRole } from '@/lib/auth-guard';
 import prisma from '@/lib/db';
+import { normalizeSearchText } from '@/lib/search-text';
 import { assertValidDto, emptyToUndefined } from '@/lib/validate-dto';
 
 const MAX_PAGE_SIZE = 100;
-const OPTIONS_LIMIT = 20;
+const SPECIES_OPTION_SELECT = {
+    id: true,
+    name: true,
+    scientificName: true,
+} as const;
 
 const SPECIES_DETAILS_INCLUDE = {
     categories: { select: { id: true, name: true }, orderBy: { name: 'asc' } },
@@ -221,15 +228,42 @@ export async function getSpeciesById(
  * Ouverte à tout utilisateur connecté : elle sert aussi à la page Faune et flore.
  */
 export async function searchSpeciesOptions(
-    search: string
-): Promise<ISpeciesOption[]> {
+    search: string,
+    offset = 0
+): Promise<ISpeciesOptionsPage> {
     await requireRole();
-    return prisma.species.findMany({
-        where: searchWhere(search),
-        select: { id: true, name: true, scientificName: true },
+    const start = Math.max(Math.trunc(offset) || 0, 0);
+    const term = normalizeSearchText(typeof search === 'string' ? search : '');
+
+    if (!term) {
+        const [options, total] = await prisma.$transaction([
+            prisma.species.findMany({
+                select: SPECIES_OPTION_SELECT,
+                orderBy: { name: 'asc' },
+                skip: start,
+                take: SPECIES_OPTIONS_PAGE_SIZE,
+            }),
+            prisma.species.count(),
+        ]);
+        return { options, total };
+    }
+
+    // Ni SQLite ni PostgreSQL (sans extension) ne comparent sans les accents :
+    // le filtre est fait ici, sur les noms seulement (quelques dizaines de ms).
+    const species = await prisma.species.findMany({
+        select: SPECIES_OPTION_SELECT,
         orderBy: { name: 'asc' },
-        take: OPTIONS_LIMIT,
     });
+    const matches = species.filter(
+        (option: ISpeciesOption) =>
+            normalizeSearchText(option.name).includes(term) ||
+            normalizeSearchText(option.scientificName ?? '').includes(term)
+    );
+
+    return {
+        options: matches.slice(start, start + SPECIES_OPTIONS_PAGE_SIZE),
+        total: matches.length,
+    };
 }
 
 export async function createSpecies(

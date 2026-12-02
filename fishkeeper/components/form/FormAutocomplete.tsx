@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     Box,
     Button,
@@ -73,6 +73,19 @@ interface OptionPickerConfig<
     extraColumns?: GridColDef<TOption>[];
     /** Valeur envoyée au formulaire quand la sélection est vidée (mode simple). */
     emptyValue?: TValue | null;
+    /**
+     * Recherche faite par le parent (ex. côté serveur) : `options` contient alors
+     * déjà les résultats, ainsi que les éléments sélectionnés pour afficher leur nom.
+     */
+    onSearchChange?: (search: string) => void;
+    /** Recherche du parent en cours. */
+    loading?: boolean;
+    /** Nombre total de résultats de la recherche du parent, affiché sous le champ. */
+    totalCount?: number;
+    formatResultCount?: (count: number) => string;
+    /** Résultats chargés par pages : `onLoadMore` est appelé en bas de la liste. */
+    hasMore?: boolean;
+    onLoadMore?: () => void;
 }
 
 interface FormAutocompleteProps<
@@ -84,6 +97,12 @@ interface FormAutocompleteProps<
     name: TName;
     control: Control<TFieldValues>;
 }
+
+const defaultFormatResultCount = (count: number): string =>
+    `${count.toLocaleString('fr-FR')} résultat${count > 1 ? 's' : ''}`;
+
+/** Distance (px) au bas de la liste à partir de laquelle la page suivante est chargée. */
+const LOAD_MORE_THRESHOLD = 200;
 
 const defaultFormatSelectionCount = (count: number): string =>
     count === 0
@@ -153,6 +172,12 @@ function OptionPicker<
     formatSelectionCount = defaultFormatSelectionCount,
     extraColumns = [],
     emptyValue = null,
+    onSearchChange,
+    loading = false,
+    totalCount,
+    formatResultCount = defaultFormatResultCount,
+    hasMore = false,
+    onLoadMore,
     value,
     onChange,
     onBlur,
@@ -164,6 +189,7 @@ function OptionPicker<
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [draft, setDraft] = useState<TValue[]>([]);
+    const listRef = useRef<HTMLDivElement>(null);
 
     const optionsByValue = useMemo(() => {
         const map = new Map<TValue, TOption>();
@@ -214,13 +240,38 @@ function OptionPicker<
 
     const filteredOptions = useMemo(
         () =>
-            filterOptions([...options], { inputValue: search, getOptionLabel }),
-        [filterOptions, options, search, getOptionLabel]
+            onSearchChange
+                ? options
+                : filterOptions([...options], {
+                      inputValue: search,
+                      getOptionLabel,
+                  }),
+        [onSearchChange, filterOptions, options, search, getOptionLabel]
     );
+
+    const handleSearchChange = (nextSearch: string): void => {
+        setSearch(nextSearch);
+        onSearchChange?.(nextSearch);
+        listRef.current?.scrollTo({ top: 0 });
+    };
+
+    const loadMore = (): void => {
+        if (hasMore && !loading) onLoadMore?.();
+    };
+
+    const handleListScroll = (event: React.UIEvent<HTMLDivElement>): void => {
+        const list = event.currentTarget;
+        if (
+            list.scrollTop + list.clientHeight >=
+            list.scrollHeight - LOAD_MORE_THRESHOLD
+        ) {
+            loadMore();
+        }
+    };
 
     const handleOpen = (): void => {
         setDraft(selectedValues);
-        setSearch('');
+        handleSearchChange('');
         setIsOpen(true);
     };
 
@@ -342,6 +393,7 @@ function OptionPicker<
 
     const hasError = Boolean(error);
     const count = selectedOptions.length;
+    const openLabel = count > 0 ? 'Modifier' : 'Choisir';
 
     return (
         <FormControl fullWidth error={hasError} disabled={disabled}>
@@ -383,9 +435,10 @@ function OptionPicker<
                         startIcon={<ListPlus size={16} />}
                         onClick={handleOpen}
                         disabled={disabled}
+                        aria-label={`${openLabel} : ${label}`}
                         sx={{ flexShrink: 0 }}
                     >
-                        {count > 0 ? 'Modifier' : 'Choisir'}
+                        {openLabel}
                     </Button>
                 </Stack>
 
@@ -530,7 +583,9 @@ function OptionPicker<
                         size="small"
                         placeholder={placeholder}
                         value={search}
-                        onChange={(event) => setSearch(event.target.value)}
+                        onChange={(event) =>
+                            handleSearchChange(event.target.value)
+                        }
                         slotProps={{
                             input: {
                                 startAdornment: (
@@ -543,7 +598,9 @@ function OptionPicker<
                                         <IconButton
                                             size="small"
                                             aria-label="Effacer la recherche"
-                                            onClick={() => setSearch('')}
+                                            onClick={() =>
+                                                handleSearchChange('')
+                                            }
                                             edge="end"
                                         >
                                             <X size={16} />
@@ -553,17 +610,33 @@ function OptionPicker<
                             },
                         }}
                     />
+                    {totalCount !== undefined && (
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            role="status"
+                            sx={{ display: 'block', mt: 1 }}
+                        >
+                            {formatResultCount(totalCount)}
+                        </Typography>
+                    )}
                 </Box>
 
                 <Divider />
 
-                <DialogContent sx={{ p: 0 }}>
+                <DialogContent
+                    ref={listRef}
+                    onScroll={handleListScroll}
+                    sx={{ p: 0 }}
+                >
                     {filteredOptions.length === 0 ? (
                         <Box sx={{ py: 6, px: 3, textAlign: 'center' }}>
                             <Typography variant="body2" color="text.secondary">
-                                {options.length === 0
-                                    ? 'Aucun élément disponible'
-                                    : noOptionsText}
+                                {loading
+                                    ? 'Recherche…'
+                                    : options.length === 0 && !onSearchChange
+                                      ? 'Aucun élément disponible'
+                                      : noOptionsText}
                             </Typography>
                         </Box>
                     ) : (
@@ -620,6 +693,19 @@ function OptionPicker<
                                     </ListItemButton>
                                 );
                             })}
+                            {hasMore && (
+                                <Box sx={{ p: 2, textAlign: 'center' }}>
+                                    <Button
+                                        size="small"
+                                        onClick={loadMore}
+                                        disabled={loading}
+                                    >
+                                        {loading
+                                            ? 'Chargement…'
+                                            : 'Afficher plus'}
+                                    </Button>
+                                </Box>
+                            )}
                         </List>
                     )}
                 </DialogContent>
