@@ -160,7 +160,12 @@ test('individuals follow the selected aquarium and can be filtered by species', 
     await expect(individual(page, 'Nemo')).toHaveCount(0);
     await page.getByRole('button', { name: 'Fermer' }).click();
 
-    await page.getByRole('button', { name: /^Guppy\s*1$/ }).click();
+    const guppyFilter = page.getByRole('button', { name: /^Guppy\s*1$/ });
+    await guppyFilter.click();
+    await expect(guppyFilter).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+        page.getByRole('heading', { name: 'Guppy', exact: true })
+    ).toBeVisible();
     await expect(detailsButtons(page)).toHaveCount(1);
 
     // List mode and the details window also use only the selected tank's fish.
@@ -169,6 +174,10 @@ test('individuals follow the selected aquarium and can be filtered by species', 
         .filter({ has: page.getByTestId('ViewListTwoToneIcon') })
         .click();
     await expect(page).toHaveURL(/viewmode=list/);
+    await expect(page).toHaveURL(/category=Guppy/);
+    await expect(
+        page.getByRole('heading', { name: 'Guppy', exact: true })
+    ).toBeVisible();
     await expect(detailsButtons(page)).toHaveCount(1);
     await detailsButtons(page).click();
     await expect(individual(page, 'Bulle')).toBeVisible();
