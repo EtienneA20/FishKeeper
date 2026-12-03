@@ -6,6 +6,7 @@ import { EROLE } from '@/constants/enum/role.enum';
 import { EWaterType } from '@/constants/enum/water-type.enum';
 import type { Prisma } from '@/generated/prisma/client';
 import type { ISpeciesDto } from '@/interface/dto/species.dto';
+import { SPECIES_OPTIONS_PAGE_SIZE } from '@/constants/form-limits';
 import prisma from '@/lib/db';
 import {
     createTestAquarium,
@@ -167,9 +168,8 @@ describe('getSpecies', () => {
 
     it('lets any signed-in user search the options, but not a visitor', async () => {
         signInAs(user);
-        await expect(searchSpeciesOptions('guppy')).resolves.toEqual([
-            expect.objectContaining({ name: 'Guppy' }),
-        ]);
+        const { options } = await searchSpeciesOptions('guppy');
+        expect(options).toEqual([expect.objectContaining({ name: 'Guppy' })]);
 
         signInAs(null);
         await expect(searchSpeciesOptions('guppy')).rejects.toThrow(
@@ -177,11 +177,49 @@ describe('getSpecies', () => {
         );
     });
 
-    it('limits the options returned to a selector', async () => {
-        const options = await searchSpeciesOptions('us');
-        expect(options).toEqual([
-            expect.objectContaining({ name: 'Discus', scientificName: null }),
-        ]);
+    it('ignores accents and case, on the name and the scientific name', async () => {
+        await createTestSpecies(characins.id, {
+            name: 'Néon bleu',
+            scientificName: 'Paracheirodon innesi',
+        });
+
+        for (const search of ['neon', 'NÉON', '  Néon ', 'INNÉSI']) {
+            const { options, total } = await searchSpeciesOptions(search);
+            expect(options.map(({ name }) => name)).toEqual(['Néon bleu']);
+            expect(total).toBe(1);
+        }
+    });
+
+    it('returns every species page by page, with the total', async () => {
+        await Promise.all(
+            Array.from({ length: 60 }, (_, index) =>
+                createTestSpecies(characins.id, {
+                    name: `Espèce ${String(index).padStart(2, '0')}`,
+                })
+            )
+        );
+        const total = await prisma.species.count();
+
+        for (const search of ['', 'espece']) {
+            const first = await searchSpeciesOptions(search);
+            const second = await searchSpeciesOptions(
+                search,
+                first.options.length
+            );
+            const expected = search ? 60 : total;
+
+            expect(first.total).toBe(expected);
+            expect(first.options).toHaveLength(SPECIES_OPTIONS_PAGE_SIZE);
+            expect(second.options).toHaveLength(
+                expected - SPECIES_OPTIONS_PAGE_SIZE
+            );
+            const ids = [...first.options, ...second.options].map((o) => o.id);
+            expect(new Set(ids).size).toBe(expected);
+        }
+        // A negative offset is treated as the first page.
+        expect((await searchSpeciesOptions('espece', -5)).options[0].name).toBe(
+            'Espèce 00'
+        );
     });
 });
 
