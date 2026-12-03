@@ -86,7 +86,7 @@ function toPopulationDetails({
 /** Avec `ownerId`, l'aquarium doit en plus appartenir à cet utilisateur. */
 async function validatePopulationDto(
     populationDto: IAquariumPopulationDto,
-    allowExistingSpeciesWithoutMinimumVolume = false
+    allowExistingSpeciesWithoutMinimumVolume = false,
     ownerId?: string
 ): Promise<PopulationData> {
     const dto = Object.assign(new IAquariumPopulationDto(), populationDto);
@@ -328,6 +328,7 @@ export async function getMyPopulations(): Promise<IMyPopulation[]> {
             scientificName: species.scientificName,
             imageURL: species.imageURL,
             aggressiveness: species.aggressiveness as EAggressiveness | null,
+            minVolume: species.minVolume,
             categories: species.categories,
         },
         compatibility: checkCompatibility(species, {
@@ -345,6 +346,7 @@ export async function createMyPopulation(
     return runAction(async () => {
         const data = await validatePopulationDto(
             populationDto,
+            true,
             session.user.id
         );
 
@@ -363,6 +365,7 @@ export async function updateMyPopulation(
         await assertOwnedPopulation(id, session.user.id);
         const data = await validatePopulationDto(
             populationDto,
+            true,
             session.user.id
         );
 

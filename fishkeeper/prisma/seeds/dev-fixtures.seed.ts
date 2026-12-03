@@ -227,13 +227,20 @@ export async function seedDevFixtures(prisma: PrismaClient): Promise<void> {
         });
     }
 
-    // 6. Ajout d'une population réelle depuis la table Species
-    const neonTetra = await prisma.species.findFirst({
-        where: { scientificName: 'Paracheirodon innesi' },
+    // 6. Populations réparties entre le bac principal et la nurserie.
+    const demoSpeciesNames = [
+        'Paracheirodon innesi',
+        'Corydoras panda',
+        'Otocinclus affinis',
+        'Poecilia reticulata',
+    ];
+    const demoSpecies = await prisma.species.findMany({
+        where: { scientificName: { in: demoSpeciesNames } },
+        select: { id: true, scientificName: true },
     });
-    const corydoras = await prisma.species.findFirst({
-        where: { scientificName: 'Corydoras panda' },
-    });
+    const speciesByScientificName = new Map(
+        demoSpecies.map((species) => [species.scientificName, species])
+    );
 
     // Plusieurs individus d'une espèce peuvent partager un aquarium : le nom
     // identifie la fixture pour que le seed reste rejouable sans doublon.
@@ -243,6 +250,7 @@ export async function seedDevFixtures(prisma: PrismaClient): Promise<void> {
         notes: string;
         aquariumId: string;
         speciesId: string;
+        introducedAt: Date;
     }): Promise<void> => {
         const existing = await prisma.aquariumPopulation.findFirst({
             where: {
@@ -257,45 +265,181 @@ export async function seedDevFixtures(prisma: PrismaClient): Promise<void> {
         }
     };
 
-    if (neonTetra) {
-        await ensurePopulation({
-            name: 'Banc de 15 Néons',
-            size: 3.5,
-            notes: 'Acclimatés au goutte-à-goutte, très actifs.',
+    const populationFixtures = [
+        {
+            scientificName: 'Paracheirodon innesi',
             aquariumId: aquarium1.id,
-            speciesId: neonTetra.id,
-        });
-    }
+            individuals: [
+                {
+                    name: 'Banc de 15 Néons',
+                    size: 3.5,
+                    notes: 'Acclimatés au goutte-à-goutte, très actifs.',
+                    introducedAt: new Date('2025-02-14'),
+                },
+                {
+                    name: 'Néon bleu - Aster',
+                    size: 3.2,
+                    notes: 'Reste au milieu du bac et s’alimente bien.',
+                    introducedAt: new Date('2025-02-14'),
+                },
+            ],
+        },
+        {
+            scientificName: 'Corydoras panda',
+            aquariumId: aquarium1.id,
+            individuals: [
+                {
+                    name: 'Groupe de 6 Corydoras Panda',
+                    size: 4.5,
+                    notes: 'Fouillent le sable de Loire.',
+                    introducedAt: new Date('2025-02-21'),
+                },
+                {
+                    name: 'Corydoras Panda - Pompom',
+                    size: 4.2,
+                    notes: 'Très actif au moment de la distribution.',
+                    introducedAt: new Date('2025-02-21'),
+                },
+            ],
+        },
+        {
+            scientificName: 'Otocinclus affinis',
+            aquariumId: aquarium1.id,
+            individuals: [
+                {
+                    name: 'Otocinclus - Olive',
+                    size: 4.1,
+                    notes: 'Broute les algues sur les feuilles d’Anubias.',
+                    introducedAt: new Date('2025-03-08'),
+                },
+                {
+                    name: 'Otocinclus - Mousse',
+                    size: 4.3,
+                    notes: 'Souvent observé sur la racine centrale.',
+                    introducedAt: new Date('2025-03-08'),
+                },
+            ],
+        },
+        {
+            scientificName: 'Poecilia reticulata',
+            aquariumId: aquarium2.id,
+            individuals: [
+                {
+                    name: 'Guppy mâle - Rubis',
+                    size: 3.5,
+                    notes: 'Robuste, nage surtout en surface.',
+                    introducedAt: new Date('2024-10-12'),
+                },
+                {
+                    name: 'Guppy femelle - Perle',
+                    size: 4.2,
+                    notes: 'A donné naissance à plusieurs alevins.',
+                    introducedAt: new Date('2024-10-12'),
+                },
+                {
+                    name: 'Alevin guppy - Éclat',
+                    size: 1.6,
+                    notes: 'Né dans la nurserie, grandit normalement.',
+                    introducedAt: new Date('2026-10-04'),
+                },
+            ],
+        },
+        {
+            scientificName: 'Paracheirodon innesi',
+            aquariumId: aquarium2.id,
+            individuals: [
+                {
+                    name: 'Néon juvénile - Pixel',
+                    size: 2.4,
+                    notes: 'En observation dans le bac de grossissement.',
+                    introducedAt: new Date('2026-10-20'),
+                },
+                {
+                    name: 'Néon juvénile - Lumen',
+                    size: 2.6,
+                    notes: 'Accepte bien les petites proies congelées.',
+                    introducedAt: new Date('2026-10-20'),
+                },
+            ],
+        },
+    ];
 
-    if (corydoras) {
-        await ensurePopulation({
-            name: 'Groupe de 6 Corydoras Panda',
-            size: 4.5,
-            notes: 'Fouillent le sable de Loire.',
-            aquariumId: aquarium1.id,
-            speciesId: corydoras.id,
-        });
+    for (const fixture of populationFixtures) {
+        const species = speciesByScientificName.get(fixture.scientificName);
+        if (!species) continue;
+
+        for (const individual of fixture.individuals) {
+            await ensurePopulation({
+                ...individual,
+                aquariumId: fixture.aquariumId,
+                speciesId: species.id,
+            });
+        }
     }
 
     // 7. Relevés de paramètres d'eau et tâche de maintenance
-    const existingMeasurement = await prisma.waterMeasurement.findFirst({
-        where: { aquariumId: aquarium1.id },
-    });
+    const waterReadings = [
+        {
+            aquariumId: aquarium1.id,
+            measuredAt: new Date('2026-11-26T09:00:00.000Z'),
+            temperature: 24.8,
+            ph: 6.6,
+            no2: 0.0,
+            no3: 10.0,
+            nh4: 0.0,
+            gh: 6.0,
+            kh: 3.0,
+            notes: 'Paramètres stables après changement d’eau hebdomadaire.',
+        },
+        {
+            aquariumId: aquarium1.id,
+            measuredAt: new Date('2026-12-02T09:00:00.000Z'),
+            temperature: 24.5,
+            ph: 6.5,
+            no2: 0.0,
+            no3: 12.0,
+            nh4: 0.0,
+            gh: 6.0,
+            kh: 3.0,
+            notes: 'Contrôle avant le changement d’eau, tout est normal.',
+        },
+        {
+            aquariumId: aquarium2.id,
+            measuredAt: new Date('2026-11-27T09:00:00.000Z'),
+            temperature: 25.2,
+            ph: 7.0,
+            no2: 0.0,
+            no3: 15.0,
+            nh4: 0.0,
+            gh: 9.0,
+            kh: 5.0,
+            notes: 'Contrôle hebdomadaire de la nurserie.',
+        },
+        {
+            aquariumId: aquarium2.id,
+            measuredAt: new Date('2026-12-03T09:00:00.000Z'),
+            temperature: 25.0,
+            ph: 7.1,
+            no2: 0.0,
+            no3: 12.0,
+            nh4: 0.0,
+            gh: 9.0,
+            kh: 5.0,
+            notes: 'Paramètres corrects après entretien du filtre.',
+        },
+    ];
 
-    if (!existingMeasurement) {
-        await prisma.waterMeasurement.create({
-            data: {
-                temperature: 24.8,
-                ph: 6.6,
-                no2: 0.0,
-                no3: 10.0,
-                nh4: 0.0,
-                gh: 6.0,
-                kh: 3.0,
-                notes: 'Paramètres stables après changement d’eau hebdomadaire.',
-                aquariumId: aquarium1.id,
+    for (const reading of waterReadings) {
+        const existingReading = await prisma.waterMeasurement.findFirst({
+            where: {
+                aquariumId: reading.aquariumId,
+                measuredAt: reading.measuredAt,
             },
+            select: { id: true },
         });
+        if (!existingReading) {
+            await prisma.waterMeasurement.create({ data: reading });
+        }
     }
 
     const existingTask = await prisma.maintenanceTask.findFirst({

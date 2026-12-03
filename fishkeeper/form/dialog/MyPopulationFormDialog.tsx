@@ -13,6 +13,7 @@ interface MyPopulationFormDialogProps {
     open: boolean;
     data?: IMyPopulation | null;
     aquariums: AquariumFormOption[];
+    defaultAquariumId?: string | null;
     isLoading?: boolean;
     onClose: () => void;
     onSave: (values: PopulationFormValues, data: IMyPopulation | null) => void | Promise<void>;
@@ -22,6 +23,7 @@ export default function MyPopulationFormDialog({
     open,
     data = null,
     aquariums,
+    defaultAquariumId,
     isLoading = false,
     onClose,
     onSave,
@@ -71,7 +73,14 @@ export default function MyPopulationFormDialog({
                 )}
                 <PopulationForm
                     key={data?.id ?? 'new'}
-                    initialValues={data ? toFormValues(data) : { aquariumId: aquariums[0]?.id }}
+                    initialValues={
+                        data
+                            ? toFormValues(data)
+                            : {
+                                  aquariumId:
+                                      defaultAquariumId ?? aquariums[0]?.id,
+                              }
+                    }
                     initialSpecies={data?.species ?? null}
                     aquariumOptions={aquariums}
                     isLoading={isLoading}

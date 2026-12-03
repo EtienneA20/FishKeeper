@@ -28,6 +28,7 @@ const SPECIES_OPTION_SELECT = {
     id: true,
     name: true,
     scientificName: true,
+    minVolume: true,
 } as const;
 
 const SPECIES_DETAILS_INCLUDE = {
@@ -234,9 +235,6 @@ export async function searchSpeciesOptions(
     offset = 0
 ): Promise<ISpeciesOptionsPage> {
     await requireRole();
-    return prisma.species.findMany({
-        where: searchWhere(search),
-        select: { id: true, name: true, scientificName: true, minVolume: true },
     const start = Math.max(Math.trunc(offset) || 0, 0);
     const term = normalizeSearchText(typeof search === 'string' ? search : '');
 

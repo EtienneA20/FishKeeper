@@ -126,17 +126,16 @@ test('a USER searches a species, then adds, edits and deletes an individual', as
     ).toBeVisible();
 });
 
-test('individuals are grouped by species and aquarium, and filtered by species', async ({
+test('individuals follow the selected aquarium and can be filtered by species', async ({
     page,
 }) => {
     await openFaunaPage(page, KEEPER);
 
-    // Néon lives in 2 aquariums (one card each), Guppy in only one of them.
-    await expect(page.getByText('4 individus / 2 espèces')).toBeVisible();
-    await expect(detailsButtons(page)).toHaveCount(3);
-    // Each card uses the reading of its own aquarium: only the first is too hot.
+    // The first selected tank contains only Nemo and Marin.
+    await expect(page.getByText('2 individus / 1 espèce')).toBeVisible();
+    await expect(detailsButtons(page)).toHaveCount(1);
     await expect(page.getByText('Actuel: 30°C ✗')).toHaveCount(1);
-    await expect(page.getByText('Actuel: 24°C ✓')).toHaveCount(1);
+    await expect(page.getByText('Actuel: 24°C ✓')).toHaveCount(0);
 
     await page
         .getByRole('button', { name: /^Voir tous les détails.*\(Salon\)$/ })
@@ -147,13 +146,24 @@ test('individuals are grouped by species and aquarium, and filtered by species',
     await page.getByRole('button', { name: 'Fermer' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // The filter keeps a species in every aquarium, and its tab counts individuals.
-    await page.getByRole('button', { name: /^Néon bleu\s*3$/ }).click();
-    await expect(detailsButtons(page)).toHaveCount(2);
+    await page.getByRole('button', { name: /^Néon bleu\s*2$/ }).click();
+    await page.getByRole('button', { name: 'Sélectionner un aquarium' }).click();
+    await page.getByRole('menuitem').nth(1).click();
+
+    // Switching the header selector updates the species, counts and water data.
+    await expect(page.getByText('2 individus / 2 espèces')).toBeVisible();
+    await expect(detailsButtons(page)).toHaveCount(1);
+    await expect(page.getByText('Actuel: 30°C ✗')).toHaveCount(0);
+    await expect(page.getByText('Actuel: 24°C ✓')).toHaveCount(1);
+    await detailsButtons(page).click();
+    await expect(individual(page, 'Dory')).toBeVisible();
+    await expect(individual(page, 'Nemo')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Fermer' }).click();
+
     await page.getByRole('button', { name: /^Guppy\s*1$/ }).click();
     await expect(detailsButtons(page)).toHaveCount(1);
 
-    // The toggle buttons have no accessible name: find the list one by its icon.
+    // List mode and the details window also use only the selected tank's fish.
     await page
         .getByRole('button')
         .filter({ has: page.getByTestId('ViewListTwoToneIcon') })

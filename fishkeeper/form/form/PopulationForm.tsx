@@ -1,7 +1,6 @@
 'use client';
 
 import {
-    Autocomplete,
     Alert,
     Box,
     Button,
@@ -56,14 +55,6 @@ const getAquariumOwner = (option: AquariumFormOption): string | null =>
 const formatAquariumCount = (count: number): string =>
     count === 0 ? 'Obligatoire' : 'Aquarium sélectionné';
 
-function formatSpeciesOption(option: ISpeciesOption): string {
-    const name = option.scientificName
-        ? `${option.name} (${option.scientificName})`
-        : option.name;
-    return option.minVolume === null
-        ? `${name} — volume minimal à renseigner`
-        : `${name} — minimum ${option.minVolume} L`;
-}
 const getSpeciesId = (option: ISpeciesOption): string => option.id;
 const getSpeciesName = (option: ISpeciesOption): string => option.name;
 const getSpeciesScientificName = (option: ISpeciesOption): string | null =>
@@ -127,20 +118,8 @@ export default function PopulationForm({
         async (search: string, offset: number): Promise<void> => {
             const request = ++lastRequest.current;
             setIsSearching(true);
+            setSpeciesSearchError(null);
             try {
-                const options = await searchSpeciesOptions(speciesSearch);
-                if (isActive) {
-                    setSpeciesOptions(options);
-                    setSpeciesSearchError(null);
-                }
-            } catch (error) {
-                if (isActive) {
-                    setSpeciesOptions([]);
-                    setSpeciesSearchError(
-                        error instanceof Error
-                            ? error.message
-                            : 'Impossible de rechercher les espèces.'
-                    );
                 const page = await searchSpeciesOptions(search, offset);
                 if (request !== lastRequest.current) return;
                 setSpeciesOptions((current) =>
@@ -161,10 +140,17 @@ export default function PopulationForm({
                     for (const option of page.options) next.set(option.id, option);
                     return next;
                 });
-            } catch {
-                if (request === lastRequest.current && offset === 0) {
-                    setSpeciesOptions([]);
-                    setSpeciesTotal(0);
+            } catch (error) {
+                if (request === lastRequest.current) {
+                    setSpeciesSearchError(
+                        error instanceof Error
+                            ? error.message
+                            : 'Impossible de rechercher les espèces.'
+                    );
+                    if (offset === 0) {
+                        setSpeciesOptions([]);
+                        setSpeciesTotal(0);
+                    }
                 }
             } finally {
                 if (request === lastRequest.current) setIsSearching(false);

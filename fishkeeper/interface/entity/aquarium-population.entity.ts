@@ -33,7 +33,12 @@ export interface IAquariumPopulationDetails extends IAquariumPopulation {
 export interface IMyPopulation extends IAquariumPopulation {
     species: Pick<
         ISpecies,
-        'id' | 'name' | 'scientificName' | 'imageURL' | 'aggressiveness'
+        | 'id'
+        | 'name'
+        | 'scientificName'
+        | 'imageURL'
+        | 'aggressiveness'
+        | 'minVolume'
     > &
         Pick<ISpeciesDetails, 'categories'>;
     compatibility: ICompatibility;
