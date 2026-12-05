@@ -317,6 +317,35 @@ describe('createSpecies', () => {
 });
 
 describe('updateSpecies', () => {
+    it('recalculates linked aquarium volumes and protects used minimum volumes', async () => {
+        const aquarium = await createTestAquarium(admin.id, {
+            grossVolume: 120,
+            netVolume: 100,
+        });
+        await prisma.aquariumPopulation.create({
+            data: { aquariumId: aquarium.id, speciesId: guppy.id },
+        });
+
+        expect(
+            await updateSpecies(
+                guppy.id,
+                speciesForm({ name: 'Guppy', minVolume: 20 })
+            )
+        ).toEqual({ ok: true });
+        await expect(
+            prisma.aquarium.findUniqueOrThrow({ where: { id: aquarium.id } })
+        ).resolves.toMatchObject({ netVolume: 100 });
+
+        await expect(
+            updateSpecies(guppy.id, speciesForm({ name: 'Guppy' }))
+        ).resolves.toEqual(
+            failure(EERROR_MESSAGE.AQUARIUM_SPECIES_MIN_VOLUME_REQUIRED)
+        );
+        await expect(
+            prisma.species.findUniqueOrThrow({ where: { id: guppy.id } })
+        ).resolves.toMatchObject({ minVolume: 20 });
+    });
+
     it('replaces the fields and categories, clearing omitted values', async () => {
         const result = await updateSpecies(
             guppy.id,

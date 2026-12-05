@@ -1,6 +1,7 @@
 'use client';
 
 import {
+    Alert,
     Box,
     Button,
     CircularProgress,
@@ -107,6 +108,9 @@ export default function PopulationForm({
     // Recherche des résultats affichés : la suite de la liste doit la reprendre.
     const [loadedSearch, setLoadedSearch] = useState('');
     const [isSearching, setIsSearching] = useState(false);
+    const [speciesSearchError, setSpeciesSearchError] = useState<string | null>(
+        null
+    );
     // Seule la dernière requête est prise en compte, même si une plus ancienne répond après.
     const lastRequest = useRef(0);
 
@@ -114,6 +118,7 @@ export default function PopulationForm({
         async (search: string, offset: number): Promise<void> => {
             const request = ++lastRequest.current;
             setIsSearching(true);
+            setSpeciesSearchError(null);
             try {
                 const page = await searchSpeciesOptions(search, offset);
                 if (request !== lastRequest.current) return;
@@ -135,10 +140,17 @@ export default function PopulationForm({
                     for (const option of page.options) next.set(option.id, option);
                     return next;
                 });
-            } catch {
-                if (request === lastRequest.current && offset === 0) {
-                    setSpeciesOptions([]);
-                    setSpeciesTotal(0);
+            } catch (error) {
+                if (request === lastRequest.current) {
+                    setSpeciesSearchError(
+                        error instanceof Error
+                            ? error.message
+                            : 'Impossible de rechercher les espèces.'
+                    );
+                    if (offset === 0) {
+                        setSpeciesOptions([]);
+                        setSpeciesTotal(0);
+                    }
                 }
             } finally {
                 if (request === lastRequest.current) setIsSearching(false);
@@ -214,6 +226,17 @@ export default function PopulationForm({
                     formatSelectionCount={formatSpeciesCount}
                     disabled={isLoading}
                 />
+                {selectedSpecies?.minVolume === null && (
+                    <Alert severity="warning">
+                        Le volume minimal de cette espèce n&apos;est pas
+                        renseigné. Ouvrez sa fiche dans la gestion des espèces
+                        et remplissez le champ « Volume minimal » avant de
+                        l&apos;ajouter à un aquarium.
+                    </Alert>
+                )}
+                {speciesSearchError && (
+                    <Alert severity="error">{speciesSearchError}</Alert>
+                )}
                 <TextField
                     label="Nom"
                     {...register('name')}

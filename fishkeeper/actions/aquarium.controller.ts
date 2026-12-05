@@ -8,6 +8,8 @@ import { EWaterType } from '@/constants/enum/water-type.enum';
 import { IAquariumDto } from '@/interface/dto/aquarium.dto';
 import type { IAquariumSummary } from '@/interface/entity/aquarium.entity';
 import { ActionError, runAction, type ActionResult } from '@/lib/action-result';
+import { serializeAquariumDimensions } from '@/lib/aquarium-dimensions';
+import { recalculateAquariumNetVolume } from '@/lib/aquarium-volume';
 import { assertValidDto, emptyToUndefined } from '@/lib/validate-dto';
 
 export async function getMyAquariums(): Promise<IAquariumSummary[]> {
@@ -41,33 +43,100 @@ export async function createAquarium(
     const session = await requireRole();
 
     return runAction(async () => {
-        const dto = Object.assign(new IAquariumDto(), aquariumDto);
-        dto.name = dto.name?.trim() ?? '';
-        dto.biotope = emptyToUndefined(dto.biotope);
-        dto.startedAt = emptyToUndefined(dto.startedAt);
-        dto.dimension = emptyToUndefined(dto.dimension);
-        dto.imageURL = emptyToUndefined(dto.imageURL);
-
-        await assertValidDto(dto, EERROR_MESSAGE.AQUARIUM_VALIDATION);
-
-        if (dto.netVolume > dto.grossVolume) {
-            throw new ActionError(EERROR_MESSAGE.AQUARIUM_VOLUMES_INVALID);
-        }
+        const dto = await validateAquariumDto(aquariumDto);
 
         await prisma.aquarium.create({
             data: {
                 name: dto.name,
                 grossVolume: dto.grossVolume,
-                netVolume: dto.netVolume,
+                netVolume: dto.grossVolume,
                 waterType: dto.waterType ?? EWaterType.FRESH_SOFT,
                 biotope: dto.biotope ?? null,
                 startedAt: dto.startedAt ? new Date(dto.startedAt) : null,
-                dimension: dto.dimension ?? null,
+                dimension: serializeAquariumDimensions(dto),
                 imageURL: dto.imageURL ?? null,
                 ownerId: session.user.id,
             },
         });
 
         revalidatePath('/aquariums');
+        revalidatePath('/');
+    });
+}
+
+async function validateAquariumDto(
+    aquariumDto: IAquariumDto
+): Promise<IAquariumDto> {
+    const dto = Object.assign(new IAquariumDto(), aquariumDto);
+    dto.name = dto.name?.trim() ?? '';
+    dto.biotope = emptyToUndefined(dto.biotope);
+    dto.startedAt = emptyToUndefined(dto.startedAt);
+    dto.imageURL = emptyToUndefined(dto.imageURL);
+
+    await assertValidDto(dto, EERROR_MESSAGE.AQUARIUM_VALIDATION);
+    const dimensionsCount = [dto.length, dto.width, dto.height].filter(
+        (dimension) => dimension !== undefined
+    ).length;
+    if (dimensionsCount !== 0 && dimensionsCount !== 3) {
+        throw new ActionError(EERROR_MESSAGE.AQUARIUM_DIMENSIONS_INCOMPLETE);
+    }
+
+    return dto;
+}
+
+export async function updateAquarium(
+    id: string,
+    aquariumDto: IAquariumDto
+): Promise<ActionResult> {
+    const session = await requireRole();
+
+    return runAction(async () => {
+        const dto = await validateAquariumDto(aquariumDto);
+        const aquarium = await prisma.aquarium.findFirst({
+            where: { id, ownerId: session.user.id },
+            select: { id: true },
+        });
+
+        if (!aquarium) {
+            throw new ActionError(EERROR_MESSAGE.AQUARIUM_NOT_FOUND);
+        }
+
+        await prisma.$transaction(async (transaction) => {
+            await transaction.aquarium.update({
+                where: { id: aquarium.id },
+                data: {
+                    name: dto.name,
+                    grossVolume: dto.grossVolume,
+                    netVolume: dto.grossVolume,
+                    waterType: dto.waterType ?? EWaterType.FRESH_SOFT,
+                    biotope: dto.biotope ?? null,
+                    startedAt: dto.startedAt ? new Date(dto.startedAt) : null,
+                    dimension: serializeAquariumDimensions(dto),
+                    imageURL: dto.imageURL ?? null,
+                },
+            });
+
+            await recalculateAquariumNetVolume(transaction, aquarium.id);
+        });
+
+        revalidatePath('/aquariums');
+        revalidatePath('/');
+    });
+}
+
+export async function deleteAquarium(id: string): Promise<ActionResult> {
+    const session = await requireRole();
+
+    return runAction(async () => {
+        const { count } = await prisma.aquarium.deleteMany({
+            where: { id, ownerId: session.user.id },
+        });
+
+        if (count === 0) {
+            throw new ActionError(EERROR_MESSAGE.AQUARIUM_NOT_FOUND);
+        }
+
+        revalidatePath('/aquariums');
+        revalidatePath('/');
     });
 }

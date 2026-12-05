@@ -44,6 +44,7 @@ export default function CategoryFilterBar({
                 key={category} 
                 component="button" 
                 onClick={ () => {handleSelect(category)} }
+                aria-pressed={isSelected}
                 sx={{
                     display: 'flex', flexDirection: 'row', gap: 0.2, alignItems: 'center',
                     border: 'none', cursor: 'pointer', py: 1, px: 2, borderRadius: 2.5, 

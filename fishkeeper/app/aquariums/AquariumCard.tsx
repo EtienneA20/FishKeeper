@@ -2,15 +2,36 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Avatar, Box, Chip, Stack, Typography } from '@mui/material';
+import {
+    Alert,
+    Avatar,
+    Box,
+    Chip,
+    IconButton,
+    ListItemIcon,
+    ListItemText,
+    Menu,
+    MenuItem,
+    Stack,
+    Typography,
+} from '@mui/material';
 import SetMealTwoToneIcon from '@mui/icons-material/SetMealTwoTone';
 import DashboardTwoToneIcon from '@mui/icons-material/DashboardTwoTone';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import { Pencil, Trash2 } from 'lucide-react';
 
 import DialogButton from '@/components/DialogButton';
 import StatusChip from '@/components/StatusChip';
+import ConfirmDialog from '@/components/utils/ConfirmDialog';
+import { deleteAquarium, updateAquarium } from '@/actions/aquarium.controller';
 import { WATER_TYPE_LABEL } from '@/constants/enum/water-type.enum';
 import { useAquariumSelection } from '@/contexts/AquariumSelectionContext';
+import type { AquariumFormValues } from '@/form/schema/aquarium.schema';
 import type { IAquariumSummary } from '@/interface/entity/aquarium.entity';
+import { formatAquariumDimensions } from '@/lib/aquarium-dimensions';
+import { unwrapActionResult } from '@/lib/action-result';
+
+import AquariumFormDialog from '@/form/dialog/AquariumFormDialog';
 
 interface AquariumCardProps {
     aquarium: IAquariumSummary;
@@ -26,9 +47,61 @@ export default function AquariumCard({
     aquarium,
 }: AquariumCardProps): React.JSX.Element {
     const router = useRouter();
-    const { selectedAquariumId, selectAquarium } = useAquariumSelection();
+    const { selectedAquariumId, selectAquarium, refreshAquariums } =
+        useAquariumSelection();
     const [error, setError] = useState<string | null>(null);
+    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const isSelected = selectedAquariumId === aquarium.id;
+    const isMenuOpen = Boolean(menuAnchor);
+
+    const closeMenu = (): void => setMenuAnchor(null);
+
+    const handleEdit = (): void => {
+        closeMenu();
+        setIsEditOpen(true);
+    };
+
+    const handleAskDelete = (): void => {
+        closeMenu();
+        setDeleteError(null);
+        setIsConfirmOpen(true);
+    };
+
+    const handleSave = async (values: AquariumFormValues): Promise<void> => {
+        setIsSaving(true);
+        try {
+            unwrapActionResult(await updateAquarium(aquarium.id, values));
+            setIsEditOpen(false);
+            await refreshAquariums();
+            router.refresh();
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleDelete = async (): Promise<void> => {
+        setIsDeleting(true);
+        setDeleteError(null);
+        try {
+            unwrapActionResult(await deleteAquarium(aquarium.id));
+            setIsConfirmOpen(false);
+            await refreshAquariums();
+            router.refresh();
+        } catch (cause) {
+            setDeleteError(
+                cause instanceof Error
+                    ? cause.message
+                    : 'Une erreur est survenue pendant la suppression.'
+            );
+        } finally {
+            setIsDeleting(false);
+        }
+    };
 
     const openDashboard = (): void => {
         setError(null);
@@ -94,22 +167,6 @@ export default function AquariumCard({
                             objectFit: 'cover',
                         }}
                     />
-                    <Box
-                        sx={{
-                            position: 'absolute',
-                            left: 1.5,
-                            bottom: 1.5,
-                            px: 1,
-                            py: 0.5,
-                            color: 'common.white',
-                            backgroundColor: 'rgba(3, 28, 56, 0.78)',
-                            borderRadius: 1,
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                        }}
-                    >
-                        {aquarium.netVolume} L
-                    </Box>
                 </Box>
             )}
             <Box
@@ -181,6 +238,56 @@ export default function AquariumCard({
                         {aquarium.name}
                     </Typography>
                 </Box>
+                <IconButton
+                    size="small"
+                    aria-label={`Plus d'actions pour ${aquarium.name}`}
+                    aria-controls={
+                        isMenuOpen
+                            ? `aquarium-actions-menu-${aquarium.id}`
+                            : undefined
+                    }
+                    aria-haspopup="true"
+                    aria-expanded={isMenuOpen ? 'true' : undefined}
+                    onClick={(event) => setMenuAnchor(event.currentTarget)}
+                    sx={{ color: 'card.colorText', mt: -0.5, mr: -0.5 }}
+                >
+                    <MoreVertIcon fontSize="small" />
+                </IconButton>
+                <Menu
+                    id={`aquarium-actions-menu-${aquarium.id}`}
+                    anchorEl={menuAnchor}
+                    open={isMenuOpen}
+                    onClose={closeMenu}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                    slotProps={{
+                        paper: {
+                            sx: {
+                                minWidth: 160,
+                                borderRadius: 3,
+                                border: '1px solid',
+                                borderColor: 'divider',
+                                boxShadow: '0px 10px 30px rgba(0, 0, 0, 0.08)',
+                            },
+                        },
+                    }}
+                >
+                    <MenuItem onClick={handleEdit}>
+                        <ListItemIcon>
+                            <Pencil size={16} />
+                        </ListItemIcon>
+                        <ListItemText>Modifier</ListItemText>
+                    </MenuItem>
+                    <MenuItem
+                        onClick={handleAskDelete}
+                        sx={{ color: '#DC2626' }}
+                    >
+                        <ListItemIcon sx={{ color: 'inherit' }}>
+                            <Trash2 size={16} />
+                        </ListItemIcon>
+                        <ListItemText>Supprimer</ListItemText>
+                    </MenuItem>
+                </Menu>
             </Box>
 
             <Box
@@ -217,9 +324,10 @@ export default function AquariumCard({
                         label: 'Mise en eau',
                         value: formatDate(aquarium.startedAt),
                     },
-                    ...(aquarium.dimension
-                        ? [{ label: 'Dimensions', value: aquarium.dimension }]
-                        : []),
+                    {
+                        label: 'Dimensions (L × l × H)',
+                        value: formatAquariumDimensions(aquarium.dimension),
+                    },
                 ].map((detail, index) => (
                     <Box
                         key={detail.label}
@@ -265,6 +373,31 @@ export default function AquariumCard({
                     sx={{ fontWeight: 600 }}
                 />
             </Box>
+            <AquariumFormDialog
+                open={isEditOpen}
+                data={aquarium}
+                isLoading={isSaving}
+                onClose={() => setIsEditOpen(false)}
+                onSave={handleSave}
+            />
+            <ConfirmDialog
+                open={isConfirmOpen}
+                title="Supprimer l'aquarium ?"
+                isLoading={isDeleting}
+                error={deleteError}
+                onClose={() => setIsConfirmOpen(false)}
+                onConfirm={handleDelete}
+                message={
+                    <Alert severity="warning">
+                        La suppression de <strong>{aquarium.name}</strong> sera
+                        définitive. Toutes les données et tout l&apos;historique
+                        associés à cet aquarium seront perdus, notamment les
+                        individus, les mesures d&apos;eau et les données
+                        d&apos;entretien. Choisissez « Annuler » pour revenir en
+                        arrière sans supprimer l&apos;aquarium.
+                    </Alert>
+                }
+            />
         </Box>
     );
 }

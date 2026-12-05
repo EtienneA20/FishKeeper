@@ -2,6 +2,7 @@
 
 import { Box, Button, Typography } from '@mui/material';
 import Link from 'next/link';
+import Image from 'next/image';
 
 /**
  * Page 404 : URL inconnue ou appel à `notFound()`.
@@ -13,8 +14,13 @@ export default function NotFound(): React.JSX.Element {
             <Typography variant="h2" gutterBottom>
                 Page introuvable
             </Typography>
-            <img src="/logos/error_404_fishkeeper.png" />
-
+            <Image
+                src="/logos/error_404_fishkeeper.png"
+                alt="Illustration de la page introuvable"
+                width={379}
+                height={382}
+                style={{ width: 180, height: 'auto' }}
+            />
             <Typography color="text.secondary" variant="h5" sx={{ mb: 3 }}>
                 La page que vous cherchez n&apos;existe pas ou a été déplacée.
             </Typography>
@@ -24,3 +30,4 @@ export default function NotFound(): React.JSX.Element {
         </Box>
     );
 }
+ 

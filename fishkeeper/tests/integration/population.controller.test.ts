@@ -70,8 +70,14 @@ beforeEach(async () => {
     admin = await createTestUser({ role: EROLE.ADMIN });
     user = await createTestUser({ role: EROLE.USER, name: 'Alice' });
     const category = await createTestCategory();
-    neon = await createTestSpecies(category.id, { name: 'Néon' });
-    guppy = await createTestSpecies(category.id, { name: 'Guppy' });
+    neon = await createTestSpecies(category.id, {
+        name: 'Néon',
+        minVolume: 5,
+    });
+    guppy = await createTestSpecies(category.id, {
+        name: 'Guppy',
+        minVolume: 3,
+    });
     aquarium = await createTestAquarium(user.id, { name: 'Bac salon' });
     existing = await prisma.aquariumPopulation.create({
         data: { aquariumId: aquarium.id, speciesId: guppy.id, name: 'Bubulle' },
@@ -100,6 +106,19 @@ describe('access control', () => {
     it.each(actions)('%s is forbidden to a USER', async (_name, action) => {
         signInAs(user);
         await expect(action()).rejects.toThrow(FORBIDDEN);
+        expect(await prisma.aquariumPopulation.count()).toBe(1);
+    });
+
+    it('rolls back a population that would use all available volume', async () => {
+        const categoryWithoutCapacity = await createTestCategory();
+        const largeSpecies = await createTestSpecies(
+            categoryWithoutCapacity.id,
+            { name: 'Espèce trop volumineuse', minVolume: 120 }
+        );
+
+        await expect(
+            createPopulation(populationForm({ speciesId: largeSpecies.id }))
+        ).resolves.toEqual(failure(EERROR_MESSAGE.AQUARIUM_CAPACITY_EXCEEDED));
         expect(await prisma.aquariumPopulation.count()).toBe(1);
     });
 });
@@ -132,6 +151,26 @@ describe('getPopulations', () => {
 });
 
 describe('createPopulation', () => {
+    it('refuses to add a species without a minimum volume', async () => {
+        const categoryWithoutMinimum = await createTestCategory();
+        const speciesWithoutMinimum = await createTestSpecies(
+            categoryWithoutMinimum.id,
+            {
+                name: 'Espèce sans volume minimal',
+                minVolume: null,
+            }
+        );
+
+        await expect(
+            createPopulation(
+                populationForm({ speciesId: speciesWithoutMinimum.id })
+            )
+        ).resolves.toEqual(
+            failure(EERROR_MESSAGE.AQUARIUM_SPECIES_MIN_VOLUME_REQUIRED)
+        );
+        expect(await prisma.aquariumPopulation.count()).toBe(1);
+    });
+
     it('creates a trimmed population with its fields', async () => {
         const result = await createPopulation(
             populationForm({
@@ -156,6 +195,9 @@ describe('createPopulation', () => {
         expect(created.introducedAt.toISOString()).toBe(
             '2026-01-15T00:00:00.000Z'
         );
+        await expect(
+            prisma.aquarium.findUniqueOrThrow({ where: { id: aquarium.id } })
+        ).resolves.toMatchObject({ netVolume: 112 });
     });
 
     it('defaults the introduction date to now', async () => {
@@ -293,7 +335,9 @@ describe('deletePopulation', () => {
 
         expect(await prisma.aquariumPopulation.count()).toBe(0);
         expect(await prisma.species.count()).toBe(2);
-        expect(await prisma.aquarium.count()).toBe(1);
+        await expect(
+            prisma.aquarium.findUniqueOrThrow({ where: { id: aquarium.id } })
+        ).resolves.toMatchObject({ netVolume: 120 });
     });
 
     it('refuses an unknown population', async () => {

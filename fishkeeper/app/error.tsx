@@ -2,6 +2,7 @@
 
 import { Box, Button, Stack, Typography } from '@mui/material';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect } from 'react';
 
 interface ErrorPageProps {
@@ -14,7 +15,10 @@ interface ErrorPageProps {
  * En production, `error.message` est masqué pour les erreurs serveur :
  * n'afficher que `error.digest` pour faire le lien avec les logs.
  */
-export default function ErrorPage({ error, retry }: ErrorPageProps): React.JSX.Element {
+export default function ErrorPage({
+    error,
+    retry,
+}: ErrorPageProps): React.JSX.Element {
     useEffect(() => {
         console.error(error);
     }, [error]);
@@ -22,15 +26,31 @@ export default function ErrorPage({ error, retry }: ErrorPageProps): React.JSX.E
     return (
         <Box sx={{ textAlign: 'center', py: 8 }}>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
-                Un problème inattendu s&apos;est produit. Vous pouvez réessayer ou revenir à l&apos;accueil.
+                Un problème inattendu s&apos;est produit. Vous pouvez réessayer
+                ou revenir à l&apos;accueil.
             </Typography>
-            <img src="/logos/fatal_error_fishkeeper.png" />
+            <Image
+                src="/logos/logo.png"
+                alt=""
+                width={383}
+                height={378}
+                style={{ width: 180, height: 'auto' }}
+            />
             {error.digest && (
-                <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 3 }}>
+                <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    component="p"
+                    sx={{ mb: 3 }}
+                >
                     Code : {error.digest}
                 </Typography>
             )}
-            <Stack direction="row" spacing={2} sx={{ justifyContent: 'center' }}>
+            <Stack
+                direction="row"
+                spacing={2}
+                sx={{ justifyContent: 'center' }}
+            >
                 <Button variant="contained" onClick={() => retry()}>
                     Réessayer
                 </Button>

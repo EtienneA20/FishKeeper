@@ -8,6 +8,7 @@ import {
     parseDecimalInput,
     sanitizeDecimalInput,
 } from '@/lib/decimal-input';
+import { formatAquariumDimensions } from '@/lib/aquarium-dimensions';
 
 const CATEGORY_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -24,6 +25,26 @@ describe('sanitizeDecimalInput', () => {
         ['6,', 2, '6,'],
     ])('%s with %i decimals → %s', (raw, decimals, expected) => {
         expect(sanitizeDecimalInput(raw, decimals)).toBe(expected);
+    });
+
+    describe('formatAquariumDimensions', () => {
+        it('renders stored JSON as readable measurements', () => {
+            expect(
+                formatAquariumDimensions(
+                    '{"length":120,"width":40,"height":50}'
+                )
+            ).toBe('120 × 40 × 50 cm');
+        });
+
+        it('does not expose malformed JSON in the aquarium card', () => {
+            expect(formatAquariumDimensions('not-json')).toBe(
+                'Non renseignées'
+            );
+        });
+
+        it('shows an explicit fallback when dimensions are missing', () => {
+            expect(formatAquariumDimensions(null)).toBe('Non renseignées');
+        });
     });
 
     it('parses and formats French decimals', () => {
@@ -95,9 +116,28 @@ describe('aquariumSchema', () => {
     const valid = {
         name: 'Bac salon',
         grossVolume: 120,
-        netVolume: 100,
         waterType: 'FRESH_SOFT',
     };
+
+    it('accepts complete dimensions and optional empty dimensions', async () => {
+        await expect(
+            aquariumSchema.validate({
+                ...valid,
+                length: 120,
+                width: 40,
+                height: 50,
+            })
+        ).resolves.toMatchObject({ length: 120, width: 40, height: 50 });
+
+        await expect(
+            aquariumSchema.validate({
+                ...valid,
+                length: '',
+                width: '',
+                height: '',
+            })
+        ).resolves.toMatchObject(valid);
+    });
 
     it('accepts a valid image URL and treats an empty one as absent', async () => {
         await expect(

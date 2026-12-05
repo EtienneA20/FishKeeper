@@ -21,14 +21,24 @@ export interface IPopulationAquariumOption {
 
 export interface IAquariumPopulationDetails extends IAquariumPopulation {
     aquarium: IPopulationAquariumOption;
-    species: { id: string; name: string; scientificName: string | null };
+    species: {
+        id: string;
+        name: string;
+        scientificName: string | null;
+        minVolume: number | null;
+    };
 }
 
 /** Individu de l'utilisateur connecté (page Faune et flore). */
 export interface IMyPopulation extends IAquariumPopulation {
     species: Pick<
         ISpecies,
-        'id' | 'name' | 'scientificName' | 'imageURL' | 'aggressiveness'
+        | 'id'
+        | 'name'
+        | 'scientificName'
+        | 'imageURL'
+        | 'aggressiveness'
+        | 'minVolume'
     > &
         Pick<ISpeciesDetails, 'categories'>;
     compatibility: ICompatibility;

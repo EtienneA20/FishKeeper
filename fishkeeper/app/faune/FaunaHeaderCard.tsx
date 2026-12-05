@@ -16,11 +16,13 @@ import { unwrapActionResult } from '@/lib/action-result';
 interface FaunaHeaderCardProps {
     populations: IMyPopulation[];
     aquariums: Pick<IAquarium, 'id' | 'name'>[];
+    selectedAquariumId: string | null;
 }
 
 export default function FaunaHeaderCard({
     populations,
     aquariums,
+    selectedAquariumId,
 }: FaunaHeaderCardProps): React.JSX.Element {
     const hasAquarium = aquariums.length > 0;
     const [isAddOpen, setIsAddOpen] = useState(false);
@@ -71,6 +73,7 @@ export default function FaunaHeaderCard({
             <MyPopulationFormDialog
                 open={isAddOpen}
                 aquariums={aquariums}
+                defaultAquariumId={selectedAquariumId}
                 isLoading={isSaving}
                 onClose={() => setIsAddOpen(false)}
                 onSave={handleSave}

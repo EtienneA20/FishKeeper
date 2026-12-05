@@ -4,11 +4,12 @@ import * as yup from 'yup';
 export interface AquariumFormValues {
     name: string;
     grossVolume: number;
-    netVolume: number;
+    length?: number;
+    width?: number;
+    height?: number;
     waterType: EWaterType;
     biotope?: string;
     startedAt?: string;
-    dimension?: string;
     imageURL?: string;
 }
 
@@ -27,19 +28,35 @@ export const aquariumSchema: yup.ObjectSchema<AquariumFormValues> = yup
             )
             .typeError('Le volume brut doit être un nombre.')
             .positive('Le volume brut doit être supérieur à zéro.')
+            .max(200_000, 'Le volume brut ne peut pas dépasser 200 000 L.')
             .required('Le volume brut est obligatoire.'),
-        netVolume: yup
+        length: yup
             .number()
             .transform((value, originalValue) =>
                 originalValue === '' ? undefined : value
             )
-            .typeError('Le volume net doit être un nombre.')
-            .positive('Le volume net doit être supérieur à zéro.')
-            .max(
-                yup.ref('grossVolume'),
-                'Le volume net ne peut pas dépasser le volume brut.'
+            .typeError('La longueur doit être un nombre.')
+            .min(1, 'La longueur minimale est de 1 cm.')
+            .max(1_000, 'La longueur maximale est de 1 000 cm.')
+            .optional(),
+        width: yup
+            .number()
+            .transform((value, originalValue) =>
+                originalValue === '' ? undefined : value
             )
-            .required('Le volume net est obligatoire.'),
+            .typeError('La largeur doit être un nombre.')
+            .min(1, 'La largeur minimale est de 1 cm.')
+            .max(1_000, 'La largeur maximale est de 1 000 cm.')
+            .optional(),
+        height: yup
+            .number()
+            .transform((value, originalValue) =>
+                originalValue === '' ? undefined : value
+            )
+            .typeError('La hauteur doit être un nombre.')
+            .min(1, 'La hauteur minimale est de 1 cm.')
+            .max(1_000, 'La hauteur maximale est de 1 000 cm.')
+            .optional(),
         waterType: yup
             .mixed<EWaterType>()
             .oneOf(Object.values(EWaterType), "Le type d'eau est invalide.")
@@ -50,11 +67,6 @@ export const aquariumSchema: yup.ObjectSchema<AquariumFormValues> = yup
             .max(100, 'Le biotope ne peut pas dépasser 100 caractères.')
             .optional(),
         startedAt: yup.string().optional(),
-        dimension: yup
-            .string()
-            .trim()
-            .max(100, 'Les dimensions ne peuvent pas dépasser 100 caractères.')
-            .optional(),
         imageURL: yup
             .string()
             .trim()
