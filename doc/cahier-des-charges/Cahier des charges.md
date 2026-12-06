@@ -7,7 +7,7 @@ Dans le cadre de la 3e année de BUT Informatique, le projet Fishkeeper a pour o
 L'aquariophilie nécessite une rigueur constante : suivi de l'équilibre biologique (cycle de l'azote, pH, dureté), gestion des espèces et maintenance du matériel. Aujourd'hui, les passionnés jonglent souvent entre carnets de notes, tableurs et calculatrices en ligne ou différentes applications permettant chacune quelque chose de précis. Ceci constitue donc un très grand facteur de loupé, rendant la survie et la traçabilité à long terme inasurable.
 
 Fishkeeper centralise ces informations au sein d'un outil unique, ergonomique et entièrement autonome, déployable sur la machine de l'utilisateur sans dépendance à un service cloud propriétaire.
-
+ 
 # 2\. Objectifs du projet
 
 1. **Fournir un outil complet de suivi :** Permettre la gestion multi-aquariums avec journal de bord, historique d'analyses physico-chimiques et gestion du vivant (poissons, invertébrés, plantes).  

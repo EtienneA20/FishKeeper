@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Guide utilisateur Fishkeeper</title>
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+  :root { --navy: #0A2540; --title: #000F22; --text: #43474D; --border: #C4C6CE; --page: #DBE6EC; --blue: #0288d1; --input: #E5EEFF; --cyan: #67e8f9; }
+  @page { size: A4; margin: 15mm 16mm 18mm;
+    @bottom-left { content: "Guide utilisateur Fishkeeper"; font-family: Inter, "Segoe UI", sans-serif; font-size: 8pt; color: #8a919b; vertical-align: top; padding-top: 3mm; border-top: 0.6pt solid #C4C6CE; }
+    @bottom-right { content: counter(page); font-family: Inter, "Segoe UI", sans-serif; font-size: 8pt; font-weight: 600; color: #0A2540; vertical-align: top; padding-top: 3mm; border-top: 0.6pt solid #C4C6CE; } }
+  @page :first { @bottom-left { content: none; border: 0; } @bottom-right { content: none; border: 0; } }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Inter, "Segoe UI", Arial, sans-serif; font-size: 9.8pt; color: var(--text); line-height: 1.5; margin: 0; }
+  b { color: var(--title); font-weight: 600; }
+
+  /* En-tête de couverture, comme le menu latéral du site */
+  .cover { background: linear-gradient(160deg, #04101a 0%, #082032 50%, #061926 100%); border-radius: 4mm; padding: 9mm 10mm 8mm; margin-bottom: 10mm; position: relative; overflow: hidden; }
+  .cover::after { content: ""; position: absolute; right: -12mm; top: -18mm; width: 60mm; height: 60mm; border-radius: 50%; background: radial-gradient(circle, rgba(56,189,248,.22), transparent 70%); }
+  .cover h1 { font-size: 22pt; font-weight: 700; color: #fff; margin: 0 0 1.5mm; letter-spacing: -0.3px; }
+  .cover .sub { color: #8fa0b5; margin: 0; font-size: 10pt; }
+  .cover .tag { display: inline-block; margin-top: 4mm; font-size: 8pt; font-weight: 600; color: var(--cyan); border: 1px solid rgba(103,232,249,.45); border-radius: 10mm; padding: 0.6mm 3mm; }
+
+  /* Titres */
+  h2 { font-size: 12.5pt; font-weight: 700; color: var(--title); margin: 8mm 0 3mm; display: flex; align-items: center; gap: 2.5mm; break-after: avoid; }
+  h2 .n { display: inline-flex; align-items: center; justify-content: center; min-width: 6.5mm; height: 6.5mm; padding: 0 1.2mm; box-sizing: border-box; border-radius: 1.6mm; background: var(--navy); color: #fff; font-size: 9.5pt; }
+  .part { background: var(--page); color: var(--title); font-size: 14pt; font-weight: 700; border-radius: 3mm; padding: 3.5mm 5mm; margin: 6mm 0 2mm; border-left: 2mm solid var(--navy); }
+  .part.newpage { break-before: page; margin-top: 0; }
+
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  ol li::marker { color: var(--blue); font-weight: 600; }
+  ul li::marker { color: var(--blue); }
+  .note { font-size: 9pt; color: #6b7280; }
+
+  /* Captures */
+  .shots { display: flex; gap: 5mm; align-items: flex-start; margin: 3mm 0; }
+  .shots, figure, h2 { break-inside: avoid; }
+  .keep { break-inside: avoid; }
+  figure { margin: 0; text-align: center; }
+  figure img { height: 38mm; border: 1px solid var(--border); border-radius: 3mm; }
+  figure.wide img { height: auto; width: 85mm; }
+  figcaption { font-size: 8pt; color: #6b7280; margin-top: 1.2mm; }
+
+  .soon { border-left: 0.8mm solid #C4C6CE; padding: 0.5mm 0 0.5mm 4mm; font-size: 9pt; margin: 0 0 4mm; color: #43474D; }
+  .soon .lbl { display: block; font-size: 7.5pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #000F22; margin-bottom: 1mm; }
+
+  /* Sommaire */
+  .toc { break-after: page; }
+  .toc-title { font-size: 18pt; font-weight: 800; color: var(--title); letter-spacing: 1px; padding-bottom: 3mm; border-bottom: 1.2mm solid var(--navy); }
+  .toc-list { margin-top: 9mm; }
+  .toc a { display: flex; align-items: baseline; color: var(--title); text-decoration: none; }
+  .toc a .dots { flex: 1; overflow: hidden; white-space: nowrap; margin: 0 2.5mm; font-weight: 400; color: #a3aab4; letter-spacing: 1.2px; }
+  .toc a .dots::after { content: "............................................................................................................................................................................................................................................................................................................"; }
+  .toc a .num { min-width: 6mm; text-align: right; font-weight: 700; color: var(--navy); }
+  .toc .lvl1 { font-size: 11.5pt; font-weight: 700; text-transform: uppercase; margin: 8mm 0 3.5mm; }
+  .toc .lvl1:first-child { margin-top: 0; }
+  .toc .lvl2 { font-size: 9.8pt; font-weight: 500; text-transform: uppercase; color: var(--text); margin: 0 0 3.6mm 7mm; }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <h1>Guide utilisateur Fishkeeper</h1>
+  <p class="sub">Premier rendu : fonctionnalités disponibles</p>
+  <span class="tag">Version de décembre 2026</span>
+</header>
+
+<nav class="toc">
+  <div class="toc-title">SOMMAIRE</div>
+  <div class="toc-list">
+    <a class="lvl1" href="#utilisateur"><span>Partie utilisateur</span><span class="dots"></span><span class="num">2</span></a>
+    <a class="lvl2" href="#s1"><span>1. Créer un compte</span><span class="dots"></span><span class="num">2</span></a>
+    <a class="lvl2" href="#s2"><span>2. Se connecter</span><span class="dots"></span><span class="num">2</span></a>
+    <a class="lvl2" href="#s3"><span>3. Naviguer dans l'application</span><span class="dots"></span><span class="num">3</span></a>
+    <a class="lvl2" href="#s4"><span>4. Profil, thème et déconnexion</span><span class="dots"></span><span class="num">3</span></a>
+    <a class="lvl2" href="#s5"><span>5. Mes aquariums</span><span class="dots"></span><span class="num">3</span></a>
+    <a class="lvl2" href="#s6"><span>6. Faune et flore</span><span class="dots"></span><span class="num">4</span></a>
+    <a class="lvl2" href="#s7"><span>7. Matériel</span><span class="dots"></span><span class="num">4</span></a>
+    <a class="lvl1" href="#admin"><span>Partie administrateur : gestion des données</span><span class="dots"></span><span class="num">5</span></a>
+    <a class="lvl2" href="#s8"><span>8. Accéder à la gestion des données</span><span class="dots"></span><span class="num">5</span></a>
+    <a class="lvl2" href="#s9"><span>9. Fonctionnement commun des modules</span><span class="dots"></span><span class="num">5</span></a>
+    <a class="lvl2" href="#s10"><span>10. Utilisateurs</span><span class="dots"></span><span class="num">5</span></a>
+    <a class="lvl2" href="#s11"><span>11. Espèces</span><span class="dots"></span><span class="num">6</span></a>
+    <a class="lvl2" href="#s12"><span>12. Catégories</span><span class="dots"></span><span class="num">6</span></a>
+    <a class="lvl2" href="#s13"><span>13. Individus</span><span class="dots"></span><span class="num">6</span></a>
+  </div>
+</nav>
+
+<div class="soon"><span class="lbl">Remarque</span>Pas encore disponible dans ce premier rendu : Dashboard (tableau de bord), Paramètres de l'eau, Maintenance &amp; Tâches, les modules d'administration Équipements et Consommables, et le thème sombre. Ces éléments sont visibles dans l'interface mais encore en cours de développement.</div>
+
+<p class="part" id="utilisateur">Partie utilisateur</p>
+
+<h2 id="s1"><span class="n">1</span>Créer un compte</h2>
+<ol>
+  <li>Sur la page <b>Connexion</b>, cliquez sur <b>Créer un compte</b>.</li>
+  <li>Remplissez <b>Nom</b>, <b>Département</b>, <b>E-mail</b> et <b>Mot de passe</b> (8 caractères minimum). <b>Image Url</b> (photo de profil) est facultatif.</li>
+  <li>Cliquez sur <b>Créer le compte</b> : vous êtes connecté et arrivez sur l'accueil.</li>
+</ol>
+<p class="note">Un champ incorrect passe en rouge avec un message explicatif. Si l'e-mail a déjà un compte, le message « Cette adresse e-mail est déjà utilisée. » s'affiche.</p>
+<div class="shots">
+  <figure><img src="img/01-connexion-page.png"><figcaption>Page de connexion</figcaption></figure>
+  <figure><img src="img/04-inscription-rempli.png"><figcaption>Formulaire rempli</figcaption></figure>
+  <figure><img src="img/03-inscription-erreurs.png"><figcaption>Erreurs de saisie</figcaption></figure>
+</div>
+
+<div class="keep">
+<h2 id="s2"><span class="n">2</span>Se connecter</h2>
+<ol>
+  <li>Sur la page <b>Connexion</b>, saisissez votre <b>E-mail</b> et votre <b>Mot de passe</b>.</li>
+  <li>Cliquez sur <b>Se connecter</b> (ou appuyez sur Entrée) : vous arrivez sur l'accueil.</li>
+</ol>
+<p class="note">En cas d'erreur, le message « E-mail ou mot de passe invalide. » s'affiche.</p>
+<div class="shots">
+  <figure><img src="img/07-connexion-rempli.png"><figcaption>Identifiants saisis</figcaption></figure>
+  <figure><img src="img/08-connexion-erreur.png"><figcaption>Identifiants incorrects</figcaption></figure>
+</div>
+</div>
+<div class="shots">
+  <figure class="wide"><img src="img/05-accueil.png"><figcaption>Accueil une fois connecté</figcaption></figure>
+</div>
+
+<h2 id="s3"><span class="n">3</span>Naviguer dans l'application</h2>
+<div class="shots">
+  <div style="flex:1">
+    <ol>
+      <li>Le <b>menu de gauche</b> donne accès à toutes les pages. Ses liens de bas de page mènent aux CGU, Crédits et Mentions légales.</li>
+      <li>Le <b>sélecteur d'aquarium</b> (menu déroulant en haut de l'écran) indique l'aquarium actif. Changez-le pour passer d'un aquarium à l'autre : la page <b>Faune et flore</b> n'affiche alors que les poissons et plantes de cet aquarium, et les nouveaux ajouts y sont rattachés par défaut.</li>
+    </ol>
+    <p class="note">Dashboard, Paramètres de l'eau et Maintenance &amp; Tâches ne sont pas encore disponibles.</p>
+    <figure><img src="img/22-selecteur-aquarium.png" style="height:15mm"><figcaption>Sélecteur d'aquarium</figcaption></figure>
+  </div>
+  <figure><img src="img/21-menu-lateral.png" style="height:70mm"><figcaption>Menu latéral</figcaption></figure>
+</div>
+
+<h2 id="s4"><span class="n">4</span>Profil, thème et déconnexion</h2>
+<div class="shots">
+  <div style="flex:1">
+    <ol>
+      <li>Cliquez sur votre <b>avatar</b>, en haut à droite.</li>
+      <li><b>Modifier le Profil</b> : changez nom, e-mail, département ou photo. Cochez <b>Modifier le mot de passe</b> pour le changer, puis <b>Modifier</b>.</li>
+      <li>Le bouton <b>Clair / Sombre</b> est présent, mais le thème sombre n'est pas encore mis en place.</li>
+      <li><b>Se déconnecter de la session</b> ramène à la page de connexion.</li>
+    </ol>
+  </div>
+  <figure><img src="img/06-menu-utilisateur.png"><figcaption>Menu utilisateur</figcaption></figure>
+  <figure><img src="img/23-profil-modifier.png"><figcaption>Modifier le profil</figcaption></figure>
+</div>
+
+<h2 id="s5"><span class="n">5</span>Mes aquariums</h2>
+<ol>
+  <li>Cliquez sur <b>Ajouter un aquarium</b>, puis remplissez le formulaire : le <b>nom</b>, le <b>type d'eau</b>, les <b>dimensions intérieures</b> (longueur, largeur, hauteur en cm) et le <b>volume brut</b> (contenance totale du bac, en litres). Validez avec <b>Créer</b>.</li>
+  <li>Le <b>volume net</b> est calculé tout seul : c'est le volume brut moins l'espace minimal demandé par chaque poisson ou plante ajouté au bac. Il s'affiche sur la carte de l'aquarium.</li>
+  <li>Chaque aquarium apparaît sous forme de carte. Le bouton <b>Ouvrir le tableau de bord</b> en fait l'aquarium actif, celui du sélecteur en haut de l'écran. Le bouton <b>⋮</b>, en haut à droite de la carte, permet de <b>Modifier</b> l'aquarium ou de le <b>Supprimer</b>, après confirmation.</li>
+</ol>
+<div class="shots">
+  <figure><img src="img/24-aquariums-liste.png"><figcaption>Liste des aquariums</figcaption></figure>
+  <figure><img src="img/25-aquarium-creer.png"><figcaption>Créer un aquarium</figcaption></figure>
+  <figure><img src="img/26-aquarium-menu.png" style="height:24mm"><figcaption>Menu ⋮</figcaption></figure>
+</div>
+
+<h2 id="s6"><span class="n">6</span>Faune et flore</h2>
+<ol>
+  <li>La page liste les individus de l'aquarium sélectionné. Vous pouvez filtrer par espèce et basculer entre grille et liste.</li>
+  <li><b>Voir tous les détails</b> affiche l'espèce, ses paramètres et les <b>incompatibilités</b> détectées (ex. GH/KH hors plage).</li>
+  <li><b>Ajouter un individu</b> : choisissez l'espèce avec <b>Choisir</b> (recherche par nom), puis nom, date, taille, poids, image et notes. Le bouton <b>⋮</b> d'un individu permet de le modifier ou le supprimer.</li>
+</ol>
+<div class="shots">
+  <figure><img src="img/27-faune-liste.png"><figcaption>Faune de l'aquarium</figcaption></figure>
+  <figure><img src="img/28-faune-details.png"><figcaption>Détails et incompatibilités</figcaption></figure>
+</div>
+<div class="shots">
+  <figure><img src="img/29-faune-ajouter.png"><figcaption>Ajouter un individu</figcaption></figure>
+  <figure><img src="img/30-faune-espece-choisir.png"><figcaption>Choisir une espèce</figcaption></figure>
+</div>
+
+<div class="keep">
+<h2 id="s7"><span class="n">7</span>Matériel</h2>
+<ol>
+  <li>La page liste l'équipement de tous vos aquariums. Vous pouvez filtrer par type (Quotidien &amp; Nourrissage, Entretien &amp; Nettoyage, Changement d'eau, Mesure &amp; Tests).</li>
+  <li>Chaque carte indique le statut (En service, En panne, En maintenance) et le prochain entretien (« reste ~N jours » ou « retard de N j »).</li>
+  <li><b>Ajouter un équipement</b> : aquarium, nom, type, statut, marque, modèle, date d'achat et intervalle de maintenance en jours. <b>⋮</b> permet de modifier ou supprimer.</li>
+</ol>
+<div class="shots">
+  <figure><img src="img/31-materiel-liste.png"><figcaption>Liste du matériel</figcaption></figure>
+  <figure><img src="img/32-materiel-ajouter.png"><figcaption>Ajouter un équipement</figcaption></figure>
+</div>
+</div>
+
+<p class="part newpage" id="admin">Partie administrateur : gestion des données</p>
+<p class="note">Réservée aux comptes ayant le rôle <b>Administrateur</b>. Un utilisateur qui ouvre ces pages est renvoyé vers l'accueil.</p>
+
+<h2 id="s8"><span class="n">8</span>Accéder à la gestion des données</h2>
+<div class="shots">
+  <div style="flex:1">
+    <ol>
+      <li>Dans le menu de gauche, cliquez sur <b>Gestion des données</b> (visible uniquement par les administrateurs).</li>
+      <li>Choisissez un module : chaque carte indique son nombre d'éléments.</li>
+    </ol>
+    <p class="note"><b>Exporter en JSON</b> télécharge toutes les données dans un fichier <i>fishkeeper-export-AAAA-MM-JJ.json</i>.</p>
+  </div>
+  <figure><img src="img/09-admin-menu.png"><figcaption>Menu et page Gestion des données</figcaption></figure>
+</div>
+
+<h2 id="s9"><span class="n">9</span>Fonctionnement commun des modules</h2>
+<ul>
+  <li><b>Ajouter …</b> (en haut à droite) ouvre un formulaire de création. <b>Annuler</b> ferme sans enregistrer.</li>
+  <li><b>Modifier</b> ouvre le même formulaire pré-rempli. <b>Supprimer</b> demande une confirmation, sauf pour les <b>utilisateurs</b>, supprimés <b>immédiatement</b>.</li>
+  <li><b>Vue</b> bascule entre grille et liste. <b>Retour</b> ramène à la Gestion des données.</li>
+</ul>
+<div class="shots">
+  <figure><img src="img/10-data-users-liste.png"><figcaption>Liste avec actions Modifier / Supprimer</figcaption></figure>
+  <figure><img src="img/33-confirmation-suppression.png" style="height:20mm"><figcaption>Exemple de confirmation de suppression</figcaption></figure>
+</div>
+
+<h2 id="s10"><span class="n">10</span>Utilisateurs</h2>
+<div class="shots">
+  <div style="flex:1">
+    <ol>
+      <li>Renseignez <b>Nom</b>, <b>Adresse e-mail</b>, <b>Rôle</b> (Utilisateur ou Administrateur), <b>Département</b> et <b>Mot de passe</b>.</li>
+      <li>En modification, cochez <b>Modifier le mot de passe</b> seulement pour le changer.</li>
+    </ol>
+    <p class="note">Votre propre compte ne peut être ni modifié ni supprimé ici (boutons grisés).</p>
+  </div>
+  <figure><img src="img/12-data-user-creer.png"><figcaption>Créer</figcaption></figure>
+  <figure><img src="img/13-data-user-modifier.png"><figcaption>Modifier</figcaption></figure>
+</div>
+
+<div class="keep">
+<h2 id="s11"><span class="n">11</span>Espèces</h2>
+<ol>
+  <li>Utilisez la barre <b>Rechercher</b> (nom ou nom scientifique). Cliquez sur un en-tête pour trier.</li>
+  <li>Dans le formulaire, choisissez au moins une <b>catégorie</b> via <b>Choisir</b>, puis <b>Valider</b>.</li>
+  <li>Complétez type d'eau, agressivité et <b>paramètres de maintenance</b> (température 0–45 °C, pH 0–14…).</li>
+</ol>
+<div class="shots">
+  <figure><img src="img/14-data-especes-recherche.png"><figcaption>Recherche</figcaption></figure>
+  <figure><img src="img/15-data-espece-creer.png"><figcaption>Créer une espèce</figcaption></figure>
+  <figure><img src="img/16-data-espece-categories.png"><figcaption>Choix des catégories</figcaption></figure>
+</div>
+</div>
+
+<h2 id="s12"><span class="n">12</span>Catégories</h2>
+<div class="shots">
+  <div style="flex:1">
+    <ol>
+      <li>Saisissez <b>Nom</b> et <b>Description</b>.</li>
+      <li>Avec <b>Choisir</b>, indiquez les <b>catégories incompatibles</b> : l'incompatibilité s'applique dans les deux sens.</li>
+    </ol>
+  </div>
+  <figure><img src="img/17-data-categories.png"><figcaption>Liste des catégories</figcaption></figure>
+  <figure><img src="img/19-data-categorie-creer.png"><figcaption>Créer une catégorie</figcaption></figure>
+</div>
+
+<h2 id="s13"><span class="n">13</span>Individus</h2>
+<div class="shots">
+  <div style="flex:1">
+    <ol>
+      <li>Choisissez l'<b>Aquarium</b> (obligatoire) puis l'<b>Espèce</b> (recherche par nom).</li>
+      <li>Ajoutez nom, date d'introduction, taille (0–500 cm), poids, image et notes.</li>
+    </ol>
+    <p class="note">La liste affiche l'aquarium et le propriétaire de chaque individu.</p>
+  </div>
+  <figure><img src="img/20-data-individu-creer.png"><figcaption>Créer un individu</figcaption></figure>
+</div>
+<div class="shots">
+  <figure><img src="img/18-data-individus.png"><figcaption>Liste des individus</figcaption></figure>
+</div>
+
+<p class="note"><b>Équipements</b> et <b>Consommables</b> : modules prévus, pas encore disponibles.</p>
+
+</body>
+</html>
