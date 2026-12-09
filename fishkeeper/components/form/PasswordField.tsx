@@ -39,7 +39,7 @@ export default function PasswordField({
                                 edge="end"
                                 disabled={disabled}
                             >
-                                {isShowingPassword ? <EyeClosed /> : <Eye />}
+                                {isShowingPassword ? <Eye /> : <EyeClosed />}
                             </IconButton>
                         </InputAdornment>
                     ),
