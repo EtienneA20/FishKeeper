@@ -1,3 +1,5 @@
+<!-- Conventions du projet : voir ../AGENTS.md. Le bloc ci-dessous est géré par `next dev`, ne pas le modifier. -->
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
