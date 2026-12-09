@@ -1,8 +1,8 @@
 'use client';
 
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Stack, TextField } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { Alert, Box, Button, CircularProgress, Stack, TextField } from '@mui/material';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
 import {
@@ -10,7 +10,7 @@ import {
     registerSchema,
     type AuthFormValues,
 } from '../schema/auth.schema';
-import { Eye, EyeClosed } from 'lucide-react';
+import PasswordField from '@/components/form/PasswordField';
 
 interface AuthFormProps {
     isRegistering: boolean;
@@ -27,12 +27,6 @@ export default function AuthForm({
     onSubmit,
     onToggleMode,
 }: AuthFormProps): React.JSX.Element {
-
-    const [isShowingPassword, setIsShowingPassword] = useState<boolean>(false);
-
-    const handleShowPassword = () => {
-        setIsShowingPassword(!isShowingPassword)
-    }
     const {
         register,
         handleSubmit,
@@ -102,33 +96,15 @@ export default function AuthForm({
                     fullWidth
                     disabled={isLoading}
                 />
-                <TextField
+                <PasswordField
                     label="Mot de passe"
-                    type={isShowingPassword ? "password" : "text"}
+                    autoComplete={isRegistering ? 'new-password' : 'current-password'}
                     {...register('password')}
                     error={Boolean(errors.password)}
                     helperText={errors.password?.message}
                     fullWidth
                     disabled={isLoading}
-                    slotProps={{
-        input: {
-            endAdornment: (
-                <InputAdornment position="end">
-                    <IconButton
-                        type="button"
-                        onClick={handleShowPassword}
-                        aria-label={isShowingPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                        edge="end"
-                        disabled={isLoading}
-                    >
-                        {isShowingPassword ? <EyeClosed /> : <Eye />}
-                    </IconButton>
-                </InputAdornment>
-            ),
-        },
-    }}
                 />
-                
                 <Button type="submit" variant="contained" size="large" disabled={isLoading}>
                     {isLoading ? (
                         <CircularProgress size={24} />

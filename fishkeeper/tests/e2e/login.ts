@@ -19,7 +19,7 @@ export async function openLoginPage(page: Page): Promise<void> {
 export async function logIn(page: Page, email: string): Promise<void> {
     await openLoginPage(page);
     await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Mot de passe').fill(PASSWORD);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL(/127\.0\.0\.1:3100\/$/);
 }

@@ -58,7 +58,7 @@ test.describe('login', () => {
     test('a wrong password shows an error', async ({ page }) => {
         await openLoginPage(page);
         await page.getByLabel('E-mail').fill(ADMIN);
-        await page.getByLabel('Mot de passe').fill('wrong-password');
+        await page.getByLabel('Mot de passe', { exact: true }).fill('wrong-password');
         await page.getByRole('button', { name: 'Se connecter' }).click();
 
         await expect(
@@ -83,7 +83,7 @@ test.describe('login', () => {
         await page.getByLabel('Nom').fill('Nouvel aquariophile');
         await page.getByLabel('Département').fill('Loiret');
         await page.getByLabel('E-mail').fill(`new-${Date.now()}@example.test`);
-        await page.getByLabel('Mot de passe').fill(PASSWORD);
+        await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
         await page.getByRole('button', { name: 'Créer le compte' }).click();
 
         await expect(page).toHaveURL(/127\.0\.0\.1:3100\/$/);
