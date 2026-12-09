@@ -18,6 +18,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
+import PasswordField from '@/components/form/PasswordField';
 import { getUserSchema, type UserFormValues } from '../schema/user.schema';
 import { useSession } from 'next-auth/react';
 import { EROLE, EROLE_LABEL, getAssignableRoles } from '@/constants/enum/role.enum';
@@ -171,9 +172,8 @@ export default function UserForm({
                     />
                 )}
                 {requirePassword && (
-                    <TextField
+                    <PasswordField
                         label={isEditing ? 'Nouveau mot de passe' : 'Mot de passe'}
-                        type="password"
                         autoComplete="new-password"
                         {...register('password')}
                         error={Boolean(errors.password)}

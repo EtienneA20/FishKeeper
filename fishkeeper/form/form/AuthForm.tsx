@@ -10,6 +10,7 @@ import {
     registerSchema,
     type AuthFormValues,
 } from '../schema/auth.schema';
+import PasswordField from '@/components/form/PasswordField';
 
 interface AuthFormProps {
     isRegistering: boolean;
@@ -95,9 +96,9 @@ export default function AuthForm({
                     fullWidth
                     disabled={isLoading}
                 />
-                <TextField
+                <PasswordField
                     label="Mot de passe"
-                    type="password"
+                    autoComplete={isRegistering ? 'new-password' : 'current-password'}
                     {...register('password')}
                     error={Boolean(errors.password)}
                     helperText={errors.password?.message}
